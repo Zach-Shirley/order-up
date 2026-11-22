@@ -75,7 +75,8 @@ export class Notepad {
     ctx.strokeStyle = '#1a1014';
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.lineWidth = Math.max(2.5, Math.min(w, h) * 0.018);
+    // A chunky marker, the same thickness whatever size the pad is.
+    ctx.lineWidth = 5 * Math.min(window.devicePixelRatio || 1, 3);
     for (const stroke of this.strokes) {
       ctx.beginPath();
       const [x0, y0] = stroke[0];

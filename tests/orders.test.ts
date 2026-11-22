@@ -22,13 +22,43 @@ describe('dayParams', () => {
     const d4 = dayParams(4);
     const d20 = dayParams(20);
     expect(d1.maxHeld).toBe(1);
-    expect(d4.maxHeld).toBe(3);
+    expect(dayParams(2).maxHeld).toBe(2);
+    expect(dayParams(8).maxHeld).toBe(3);
     expect(d20.maxHeld).toBe(4);
     expect(d20.customers).toBe(10);
     expect(d1.secondsPerItem).toBeGreaterThan(d4.secondsPerItem);
-    expect(d20.secondsPerItem).toBeGreaterThanOrEqual(0.55);
-    expect(d1.shuffledReturns).toBe(false);
-    expect(d4.shuffledReturns).toBe(true);
+    expect(d20.secondsPerItem).toBeGreaterThanOrEqual(0.8);
+    expect(dayParams(5).shuffledReturns).toBe(false);
+    expect(dayParams(6).shuffledReturns).toBe(true);
+  });
+
+  it('day 2 only adds a second order: same menu, same topping count, no sauce yet', () => {
+    const cats = ['bread', 'meat', 'cheese', 'topping', 'sauce'] as const;
+    for (const c of cats) expect(available(c, 2)).toEqual(available(c, 1));
+    expect(dayParams(2).maxToppings).toBe(dayParams(1).maxToppings);
+    expect(dayParams(2).sauceChance).toBe(0);
+    expect(dayParams(2).shuffledReturns).toBe(false);
+  });
+
+  it('introduces at most one kind of new challenge per day', () => {
+    const cats = ['bread', 'meat', 'cheese', 'topping', 'sauce'] as const;
+    for (let d = 2; d <= 14; d++) {
+      const a = dayParams(d - 1);
+      const b = dayParams(d);
+      const changes = [
+        b.maxHeld > a.maxHeld,
+        cats.some((c) => available(c, d).length > available(c, d - 1).length) || b.maxToppings > a.maxToppings,
+        b.shuffledReturns !== a.shuffledReturns,
+        b.noCheeseChance > a.noCheeseChance,
+        b.doubleChance > a.doubleChance,
+      ].filter(Boolean).length;
+      expect(changes, `day ${d}`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('gives roughly 1.4x the old reading time', () => {
+    const order: Order = { bread: 'wheat', meats: ['ham'], cheeses: ['swiss'], toppings: [], sauces: [] };
+    expect(displaySeconds(order, dayParams(1))).toBeCloseTo(1.8 + 3 * 1.55, 5);
   });
 
   it('never gets easier from one day to the next', () => {
@@ -92,7 +122,7 @@ describe('generateOrder', () => {
       expect(o.sauces).toHaveLength(0);
     }
     const r5 = mulberry32(5);
-    const later = Array.from({ length: 400 }, () => generateOrder(r5, dayParams(5)));
+    const later = Array.from({ length: 400 }, () => generateOrder(r5, dayParams(9)));
     expect(later.some((o) => o.cheeses.length === 0)).toBe(true);
     expect(later.some((o) => o.sauces.length > 0)).toBe(true);
   });
@@ -148,14 +178,14 @@ describe('phrasing', () => {
   });
 
   it('a full topping set is called out as ALL the toppings', () => {
-    const all = { ...order, toppings: available('topping', 5).map((t) => t.id) };
-    expect(phraseOrder(all, 5)).toBe('Rye, turkey, swiss, ALL the toppings, mustard!');
+    const all = { ...order, toppings: available('topping', 10).map((t) => t.id) };
+    expect(phraseOrder(all, 10)).toBe('Rye, turkey, swiss, ALL the toppings, mustard!');
     // Without a day it lists them, which is what the "Wanted:" recap uses.
     expect(orderWords(all)).toContain('avocado');
   });
 
   it('longer orders stay on screen longer', () => {
-    const p = dayParams(3);
+    const p = dayParams(9);
     expect(displaySeconds({ ...order, toppings: ['lettuce', 'tomato', 'pickle'] }, p)).toBeGreaterThan(displaySeconds(order, p));
     expect(displaySeconds({ ...order, meats: ['turkey', 'ham'] }, p)).toBeGreaterThan(displaySeconds(order, p));
   });
@@ -195,7 +225,7 @@ describe('buildSchedule', () => {
   }
 
   it('days with a cap of 3+ actually reach it sometimes', () => {
-    const params = dayParams(6);
+    const params = dayParams(9);
     let reached = false;
     for (let seed = 0; seed < 30 && !reached; seed++) {
       let held = 0;

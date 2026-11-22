@@ -2,7 +2,7 @@
 
 **Play it: https://order-up-game.vercel.app**
 
-**Status: Playable v1.0.** The full loop works on desktop and phone: endless days, scoring, saved high score, reactions, music and the notepad. Nobody has played it except the AI agent that built it, so balance is still a first guess.
+**Status: Playable v1.1.** The full loop works on desktop and phone: endless days, scoring, saved high score, reactions, music and the notepad. Zach has play-tested the first build once; the difficulty ramp was slowed after that test and has not been replayed yet.
 
 Order Up is a short-term-memory game set at a sandwich counter. A customer walks up and calls out an order ("Rye, turkey, swiss, pickle, mustard."). Then the order disappears and they step away. When they come back, you build the sandwich from memory. Later days overlap customers, so you're holding several orders at once and serving whoever comes back first. It tests juggling, not raw capacity.
 
@@ -37,16 +37,23 @@ Severity adds up per mistake. Wrong meat costs 4, wrong bread 3, forgetting one 
 
 ### How difficulty grows
 
-| Day | Customers | Orders held at once | What's new |
-| --- | --- | --- | --- |
-| 1 | 5 | 1 | 3 breads, 3 meats, 2 cheeses, 3 toppings; up to 1 topping, no sauce |
-| 2 | 6 | 2 | Salami, provolone, onion, mayo, mustard; up to 2 toppings |
-| 3 | 7 | 2 | Sourdough, peppers; customers come back **in any order**; "no cheese"; **doubles** (e.g. "turkey and ham") and the rare **"ALL the toppings!"** (1 in 16) |
-| 4 | 8 | 3 | Chicken, pepper jack, chipotle |
-| 5 | 9 | 3 | Avocado; up to 3 toppings |
-| 8+ | 10 | 4 | Orders keep getting shorter time on screen |
+Each day adds **one** new idea, so you never learn two things at once:
 
-From day 3, the meat, cheese and sauce buttons stack, so you can tap two. Before that, tapping a second one swaps it. Time on screen is 1.2 s plus a beat per ingredient, and the beat shrinks from 1.1 s on day 1 to 0.55 s.
+| Day | Customers | Orders held at once | The one new thing |
+| --- | --- | --- | --- |
+| 1 | 4 | 1 | The basics: 3 breads, 3 meats, 2 cheeses, 3 toppings; up to 1 topping, no sauce |
+| 2 | 5 | 2 | Two orders to remember at once (same small menu) |
+| 3 | 5 | 2 | Rare **doubles** ("turkey and ham") and the rare **"ALL the toppings!"** (1 in 16) |
+| 4 | 6 | 2 | Sauces: mayo, mustard |
+| 5 | 6 | 2 | Salami, provolone, onion; up to 2 toppings |
+| 6 | 7 | 2 | Customers come back **in any order** |
+| 7 | 7 | 2 | Listen for **"no cheese"** |
+| 8 | 8 | 3 | Three orders at once |
+| 9 | 8 | 3 | Sourdough, chicken, pepper jack, peppers, chipotle |
+| 10 | 9 | 3 | Avocado; up to 3 toppings |
+| 12+ | 10 | 4 | Four orders at once |
+
+From day 3, the meat, cheese and sauce buttons stack, so you can tap two. Before that, tapping a second one swaps it. Orders stay on screen for 1.8 s plus a beat per ingredient. The beat starts at 1.55 s and shrinks by 0.05 s a day, down to 0.8 s. A three-item day-1 order gets about 6.5 s.
 
 ## Run it locally
 
@@ -72,7 +79,8 @@ Vite and TypeScript with no framework or runtime dependencies: about 2,300 lines
 
 ## Verification
 
-**Automated (Vitest, 46 tests, `npm test`):**
+**Automated (Vitest, 49 tests, `npm test`):**
+- Difficulty ramp: day 2 only adds a second order (same menu, same topping count, no sauce, same return order); no day from 2 to 14 introduces more than one kind of new challenge; difficulty never eases from one day to the next; reading time matches the formula.
 - Order generation: only unlocked ingredients, in the right sections and in catalog order; topping counts per day; day 1 always has cheese and no sauce; doubles and "ALL the toppings" never appear before day 3 and show up at about the intended rates afterwards (sampled over 4,000 orders); seeded runs are deterministic; held orders are never identical.
 - Phrasing: counter-style text, "and" for doubles, "no cheese", "ALL the toppings!", and longer reading time for bigger orders.
 - Daily schedule, over 50 seeds per day: everyone orders once and returns once, after ordering, never above the hold cap, at least two orders held whenever the day allows it, the cap is actually reached on harder days, and returns are first-in-first-out before day 3.
@@ -80,17 +88,17 @@ Vite and TypeScript with no framework or runtime dependencies: about 2,300 lines
 - Reaction lines name the actual mistake ("HAM?! I SAID TURKEY!"). Scoring covers the speed bonus, streak cap, each tier's points and lives, the day bonus and the life refill.
 
 **Checked by hand in a browser** (the Chromium-based in-app browser, at 1280×800 and an emulated 375×812 phone):
-- Title screen, how-to-play, day intro, a full day 1 with five perfect serves (score maths checked against the formula), the day summary and bonus, day 2, three wrong-meat serves down to game over, the saved high score and play again.
+- Title screen, how-to-play, day intro, a full day 1 with five perfect serves (score maths checked against the formula), the day summary and bonus, day 2, three wrong-meat serves down to game over, the saved high score and play again. (This full-loop run was on the first, steeper difficulty curve; the gentler ramp after Zach's play test is covered by unit tests and spot checks of later days.)
 - Every reaction tier on real customers, including the hat flying off, steam, the stage shake, and the "Wanted:" recap after a mistake. Doubles and "ALL the toppings!" appearing on days 3–6, plus "Where's the CHICKEN?! I said BOTH!" when the second meat was left off.
 - Drawing on the notepad with mouse drags on desktop and in the phone sheet, plus Wipe and Hide.
-- Phone layout: the page fits in 812 px with no horizontal scroll on day 6, with all 22 ingredients showing.
+- Layout with the full 22-ingredient menu: every section on one line with the notepad running to the bottom of the screen at 1440×900 and 1280×720, and on an emulated 375×812 phone the page fits with no scrolling.
 - The mute button, which persists across reloads. The production build contains none of the dev-only test hooks.
 
 **Never tested:** what the music and sound effects actually sound like. The audio code ran without errors, but no human has listened to it yet. Also untested: real phones and touch input on actual devices, Safari and Firefox, screen readers, and real players. The difficulty curve past day 6 rests on reasoning, not play.
 
 ## Known limitations
 
-- Balance is a first pass. The reading time per ingredient, the 1-in-16 everything order and the hold caps are guesses that need real players.
+- Balance is on its second pass. After Zach's first play test (day 2 felt "hellish"), the ramp was slowed to one new idea per day and reading time went up about 1.4x. Later days still need real players.
 - The notepad is a convenience that makes the memory test easier. That is intentional; it has no effect on scoring.
 - On phones, the open notepad sheet covers the customer's face. Hide it to watch them react.
 - Colour isn't the only signal (ingredients are labelled), but there is no high-contrast mode, and the reaction animations stop only when your system's reduce-motion setting is on.
@@ -101,20 +109,20 @@ Vite and TypeScript with no framework or runtime dependencies: about 2,300 lines
 
 Zach picked the concept from a few game ideas: a sandwich counter where customers call out an order, walk off, and come back, with later days overlapping customers so it tests juggling memory rather than raw capacity. He asked for customers who react ridiculously to wrong orders, scaled to how wrong they are; for original, indie-looking procedural faces that don't resemble any existing game's style; and for simple food or indie background music with a mute button and a few sound effects.
 
-Partway through the build, he added two more requests. One was a notepad you can draw on to help you remember. The other was letting people order more than one thing from a section from day 3 on, including a rare customer who orders every topping, "because that'd be funny". An AI coding agent built, tested and deployed the game in one session.
+Partway through the build, he added two more requests. One was a notepad you can draw on to help you remember. The other was letting people order more than one thing from a section from day 3 on, including a rare customer who orders every topping, "because that'd be funny". After playing it, he found day 2 far too hard because it added a second customer and a bigger menu at once. He asked for a slower ramp, a little more reading time, a thicker marker, a notepad that fills the screen, and each menu section on one line. An AI coding agent built, tested and deployed the game in one session.
 
 ## AI assistance and Zach's role
 
 AI coding agents built this game. Zach directed it.
 
-- **Zach decided** the concept and the core loop (order, leave, return, build from memory; overlapping customers later); over-the-top reactions scaled to how wrong the order is; original procedural faces; simple background music with mute and sound effects; the drawing notepad; and multi-item orders from day 3, including the rare everything order.
+- **Zach decided** the concept and the core loop (order, leave, return, build from memory; overlapping customers later); over-the-top reactions scaled to how wrong the order is; original procedural faces; simple background music with mute and sound effects; the drawing notepad; and multi-item orders from day 3, including the rare everything order. **He play-tested** the first build and asked for the slower ramp, about 1.4x the reading time, a thicker marker, a full-height notepad and one-line menu sections.
 - **The planning chat (Claude, in Zach's Foundry hub)** turned that into the build brief and the publication requirements.
 - **A Claude Code agent (Claude Opus 5.5)** wrote all the code, tests, art, music and README; checked the game in a browser at desktop and phone widths; and deployed it. It chose the scoring model, the severity weights and tiers, the ingredient catalog and the difficulty curve. It also made these choices:
   - The face style: flat fills knocked slightly off their ink outlines, like a misregistered print, with five head shapes and mix-and-match features.
   - On phones, the notepad became a slide-over sheet so nothing needs scrolling.
   - Doubles became "turkey and ham", and an extra meat counts as a smaller mistake than a swapped meat.
   - The rate for "ALL the toppings" is 1 in 16.
-- **Not yet done by Zach:** hands-on play testing, listening to the music, and a check on real phones.
+- **Not yet done by Zach:** a play test of the rebalanced ramp, listening to the music on purpose, and a check on real phones.
 
 ## Attribution
 

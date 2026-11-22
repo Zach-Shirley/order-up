@@ -31,20 +31,35 @@ export interface DayParams {
   shuffledReturns: boolean;
 }
 
+/**
+ * One new idea per day, so a hard day never stacks two new problems:
+ *  1 the basics, one customer at a time
+ *  2 two orders held at once (same small menu)
+ *  3 rare doubles ("turkey and ham") and the rare "ALL the toppings!"
+ *  4 sauces
+ *  5 salami, provolone, onion; up to 2 toppings
+ *  6 customers come back in any order
+ *  7 "no cheese"
+ *  8 three orders held at once
+ *  9 sourdough, chicken, pepper jack, peppers, chipotle
+ * 10 avocado; up to 3 toppings
+ * 12 four orders held at once
+ * Reading time shrinks a little every day throughout.
+ */
 export function dayParams(day: number): DayParams {
   const d = Math.max(1, Math.floor(day));
   return {
     day: d,
-    customers: Math.min(4 + d, 10),
-    maxHeld: d === 1 ? 1 : d <= 3 ? 2 : d <= 7 ? 3 : 4,
-    minToppings: d <= 2 ? 0 : d <= 5 ? 1 : 2,
-    maxToppings: d === 1 ? 1 : d <= 4 ? 2 : 3,
-    noCheeseChance: d <= 2 ? 0 : 0.25,
-    sauceChance: d === 1 ? 0 : d <= 3 ? 0.5 : 0.7,
-    doubleChance: d <= 2 ? 0 : 0.1,
-    allToppingsChance: d <= 2 ? 0 : 1 / 16,
-    secondsPerItem: Math.max(0.55, 1.1 - (d - 1) * 0.07),
-    shuffledReturns: d >= 3,
+    customers: Math.min(4 + Math.floor(d / 2), 10),
+    maxHeld: d === 1 ? 1 : d < 8 ? 2 : d < 12 ? 3 : 4,
+    minToppings: d < 7 ? 0 : d < 11 ? 1 : 2,
+    maxToppings: d < 5 ? 1 : d < 10 ? 2 : 3,
+    noCheeseChance: d < 7 ? 0 : 0.25,
+    sauceChance: d < 4 ? 0 : d < 9 ? 0.5 : 0.7,
+    doubleChance: d < 3 ? 0 : 0.1,
+    allToppingsChance: d < 3 ? 0 : 1 / 16,
+    secondsPerItem: Math.max(0.8, 1.55 - (d - 1) * 0.05),
+    shuffledReturns: d >= 6,
   };
 }
 
@@ -83,7 +98,7 @@ export function generateOrder(rng: Rng, params: DayParams): Order {
 
 export function isAllToppings(order: Order, day: number): boolean {
   const pool = available('topping', day);
-  return pool.length > 3 && order.toppings.length === pool.length;
+  return pool.length >= 3 && order.toppings.length === pool.length;
 }
 
 export function sameOrder(a: Order, b: Order): boolean {
@@ -125,11 +140,11 @@ export function phraseOrder(order: Order, day = 0): string {
   return text.charAt(0).toUpperCase() + text.slice(1) + (day && isAllToppings(order, day) ? '!' : '.');
 }
 
-/** Reading time: one beat per ingredient, so doubles and big orders stay up longer. */
+/** Reading time: a lead-in plus one beat per ingredient, so doubles and big orders stay up longer. */
 export function displaySeconds(order: Order, params: DayParams): number {
   const items = 1 + order.meats.length + Math.max(1, order.cheeses.length) + order.sauces.length;
   const toppings = isAllToppings(order, params.day) ? 1 : order.toppings.length;
-  return 1.2 + (items + toppings) * params.secondsPerItem;
+  return 1.8 + (items + toppings) * params.secondsPerItem;
 }
 
 export type ScheduleEvent = { kind: 'order'; customer: number } | { kind: 'return'; customer: number };
