@@ -1,6 +1,6 @@
 # Order Up
 
-**Play it: https://order-up.vercel.app**
+**Play it: https://order-up-game.vercel.app**
 
 **Status: Playable v1.0.** The full loop works on desktop and phone: endless days, scoring, saved high score, reactions, music and the notepad. Nobody has played it except the AI agent that built it, so balance is still a first guess.
 
@@ -125,7 +125,7 @@ AI coding agents built this game. Zach directed it.
 
 ## Deployment
 
-Hosted on Vercel at https://order-up.vercel.app. Pushes to `main` auto-deploy through Vercel Git integration. Manual deploy: `vercel deploy --prod` from a linked checkout.
+Hosted on Vercel at https://order-up-game.vercel.app. Pushes to `main` auto-deploy through Vercel Git integration. Manual deploy: `vercel deploy --prod` from a linked checkout.
 
 ## License
 
