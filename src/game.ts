@@ -320,6 +320,7 @@ async function peek(): Promise<void> {
 }
 
 // ---------- Stage ----------
+const spoken = document.getElementById('spoken')!;
 const faceRole = (c: Customer): FaceRole => (c.kind === 'critic' ? 'critic' : c.kind === 'regular' ? 'regular' : null);
 
 function showFace(c: Customer, expr: Expression): void {
@@ -426,6 +427,8 @@ async function say(text: string, o: SayOptions = {}): Promise<void> {
   el.bubble.dataset.tone = o.tone ?? '';
   el.timerFill.style.transform = 'scaleX(1)';
   retrigger(el.bubble, 'pop');
+  // Screen readers get the whole line at once instead of the letter-by-letter typing.
+  spoken.textContent = `${el.bubbleTag.textContent ?? ''}: ${o.tokens ? o.tokens.map((t) => t.text).join(', ') : text}${o.sub ? `. ${o.sub}` : ''}`;
   const length = o.tokens ? tokensLength(o.tokens) : text.length;
   const render = (n: number) => {
     if (o.tokens) el.bubbleText.innerHTML = tokensHtml(o.tokens, n);
@@ -649,6 +652,8 @@ async function serveOrder(run: Run, c: Customer, waiting: Customer[], justLeft: 
   if (tier === 'perfect') {
     confetti();
     bump(el.streakWrap);
+    const callout: Record<number, string> = { 3: 'On a roll!', 5: 'Unstoppable!', 8: 'Total recall!', 12: 'Is this even hard for you?' };
+    if (callout[run.streak] && !usual) popup(callout[run.streak], 'note');
   }
   bump(el.score.parentElement!);
   renderHud(run);
@@ -729,7 +734,7 @@ export async function playDay(run: Run): Promise<DayResult> {
   renderHud(run);
   renderPips(params.customers, served);
   setSky(0.04);
-  sound.startMusic('shift', 98 + Math.min(run.day, 13) * 2);
+  sound.startMusic('shift', 98 + Math.min(run.day, 8) * 2);
 
   try {
     let previous: { kind: string; customer: number } | null = null;

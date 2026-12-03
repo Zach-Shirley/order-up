@@ -32,7 +32,7 @@
         <div class="customer" id="customer" data-pos="offright"></div>
         <div class="bubble" id="bubble" hidden>
           <div class="bubble-tag" id="bubble-tag"></div>
-          <p id="bubble-text"></p>
+          <p id="bubble-text" aria-hidden="true"></p>
           <p id="bubble-sub" class="sub"></p>
           <div class="bubble-foot">
             <div class="timer" id="timer"><i id="timer-fill"></i></div>
@@ -72,6 +72,7 @@
       </section>
 
       <div class="toasts" id="toasts" aria-live="polite"></div>
+      <div class="sr-only" id="spoken" aria-live="polite"></div>
       <div class="overlay" id="overlay"></div>
       <div class="overlay top" id="modal"></div>
     </div>

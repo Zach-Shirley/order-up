@@ -1,39 +1,69 @@
 # Order Up
 
-**Play it: https://order-up-game.vercel.app**
+**Play it: https://order-up-game.vercel.app** · also in the [Foundry Arcade](https://foundry-arcade.vercel.app/play/order-up/), where it installs as an app and plays offline.
 
-**Status: Playable v1.1.** The full loop works on desktop and phone: endless days, scoring, saved high score, reactions, music and the notepad. Zach has play-tested the first build once; the difficulty ramp was slowed after that test and has not been replayed yet.
+**Status: Playable v2.0.** A full game loop on desktop and phone: endless career days with tips and a perk shop, a Daily Shift, regulars and other special customers, trophies, settings and pause. Zach play-tested v1 once; nobody but the AI agent that built it has played v2 yet, so its balance is a reasoned guess.
 
 Order Up is a short-term-memory game set at a sandwich counter. A customer walks up and calls out an order ("Rye, turkey, swiss, pickle, mustard."). Then the order disappears and they step away. When they come back, you build the sandwich from memory. Later days overlap customers, so you're holding several orders at once and serving whoever comes back first. It tests juggling, not raw capacity.
 
-Get it wrong and they react. One missing pickle gets a shrug. The wrong meat gets bugged-out veiny eyes and a jaw that drops past their chin. The wrong meat on the wrong bread gets a full meltdown: red face, steam from the ears, screaming, hat flying off and a kettle whistle.
+Get it wrong and they react. One missing pickle gets a shrug. The wrong meat gets bugged-out veiny eyes and a jaw that drops past their chin. The wrong meat on the wrong bread gets a full meltdown: red face, steam from the ears, screaming, hat flying off and a kettle whistle. Then they leave you a review.
 
-<img src="docs/desktop.jpg" alt="Order Up on desktop: a customer in a cap reads out an order in a speech bubble; the ingredient buttons and notepad are on the right" width="720">
+<img src="docs/desktop.jpg" alt="Order Up on desktop: a customer in a scarf reads out a colour-coded order in a speech bubble, in front of a deli wall with a shelf, radio and street window; ingredient buttons and the notepad are on the right" width="720">
 
-<img src="docs/reactions.jpg" alt="Three procedurally generated customers in six expressions each, from waiting and perfect to wrong meat and meltdown" width="720">
+<img src="docs/reactions.jpg" alt="Three procedurally generated customers, including a food critic with a monocle and a regular with a heart pin, each in six expressions from waiting to meltdown" width="720">
 
-<img src="docs/phone.jpg" alt="Order Up on a phone: the order bubble at the top, the notepad sheet open with scribbled letters, and ingredient buttons below" width="300">
+<img src="docs/receipt.jpg" alt="The end-of-day receipt: each customer stamped Perfect or Meltdown, the day's tips and bonus, two customer reviews, and notes about a new regular and a lost one" width="480"> <img src="docs/phone.jpg" alt="Order Up on a phone: the order bubble over the deli scene, with every ingredient button and the peek button below" width="230">
 
 ## How to play
 
-1. A customer reads out their order: bread, meat, cheese (or "no cheese"), toppings and maybe a sauce. Tap **Got it** (or press Enter) once you've memorised it, or wait for the timer.
-2. They step away and wait. Their face goes up on the ticket rail with no order on it.
+1. A customer reads out their order: bread, meat, cheese (or "no cheese"), toppings and maybe a sauce. Each word is underlined in the colour of its row on your counter. Tap **Got it** (or press Enter) once you've memorised it, or wait for the bar.
+2. They step away. Their face and name go up on the ticket rail, with no order on it.
 3. When someone comes back, tap ingredients to build their sandwich, then **Serve**. Tap an ingredient again to take it off.
-4. **Notepad:** scribble anything that helps you remember (initials, shapes, arrows) with a mouse, pen or finger. On desktop it sits under the ingredients. On phones and tablets, tap **✏️ Notes** to slide it over the counter. **Wipe** clears it. It never clears itself.
+4. They react, tip (or don't), and the next one walks up. Finish the day, read your receipt, spend tips in the shop, and open again tomorrow with one new thing to deal with.
 
-Keys: `Enter` serves (or skips the order timer), `Backspace` clears the sandwich, `M` mutes.
+**Notepad:** scribble anything that helps (initials, shapes, arrows) with a mouse, pen or finger. On desktop it fills the space under the ingredients. On phones and tablets, tap **✏️ Notes** to slide it over the counter.
+
+Keys: `Enter` serves (or skips the order timer), `Backspace` clears the sandwich, `Esc` or `P` pauses, `M` mutes.
+
+### Modes
+
+- **Start shift:** the career. Endless days, three lives, tips, the shop, regulars. Your best score and furthest day are saved.
+- **Daily Shift:** eight customers at mid-game difficulty, seeded from the date, so everyone gets the same shift. There are no lives and no perks: it is a pure score attack. You can copy a spoiler-free result to share. A new shift starts at local midnight.
 
 ### Scoring
 
-| Result | What counts | Points | Life |
-| --- | --- | --- | --- |
-| Perfect | Everything right, in any tap order | 100 + speed bonus (up to 50, gone after 15 s), times your streak multiplier (+0.25 for each perfect in a row, up to 2x) | |
-| One slip | Severity 1, e.g. one topping or sauce missing or extra | 40 | |
-| Upset | Severity 2–3, e.g. wrong cheese | 10 | |
-| Outraged | Severity 4–6, e.g. wrong meat | 0 | −1 |
-| Meltdown | Severity 7+, e.g. wrong meat and bread | 0 | −1 |
+| Result | What counts | Points | Tip | Life |
+| --- | --- | --- | --- | --- |
+| Perfect | Everything right, in any tap order | 100 + speed bonus (up to 50, gone after 15 s), times your streak multiplier (+0.25 for each perfect in a row, up to 2x) | $3, or $4 if quick | |
+| One slip | Severity 1, e.g. one topping or sauce missing or extra | 40 | $1 | |
+| Upset | Severity 2–3, e.g. wrong cheese | 10 | | |
+| Outraged | Severity 4–6, e.g. wrong meat | 0 | | −1 |
+| Meltdown | Severity 7+, e.g. wrong meat and bread | 0 | | −1 |
 
-Severity adds up per mistake. Wrong meat costs 4, wrong bread 3, forgetting one meat of a double 3, an extra meat 2, cheese mistakes 2 each, and sauce or topping mistakes 1 each. You have 3 lives and earn one back at the end of each day. Each finished day pays 100 × day, doubled if nobody stormed out. Your best score and best day are saved in the browser.
+Severity adds up per mistake. Wrong meat costs 4, wrong bread 3, forgetting one meat of a double 3, an extra meat 2, cheese mistakes 2 each, and sauce or topping mistakes 1 each. You start with 3 lives and earn one back at the end of each day. Each finished day pays 100 × day, doubled if nobody stormed out.
+
+### Customers
+
+| Who | What's different |
+| --- | --- |
+| **Regulars** (♥) | Serve someone perfectly and they may come back on later days with the same order, tipping double. From their third visit they just say "The usual, please!" Remember it for +50 points and a bigger tip, or press **Remind me** for no bonus. Enrage a regular and they never return. |
+| **Food critic** | Visits every third day from day 4. Double points and triple tips. Announced on the day's chalkboard. |
+| **Mind-changers** (day 11+) | Say one thing, then correct it: "Wait, no. TURKEY, not ham!" Serve the corrected order. |
+| **In a hurry** (day 13+) | A patience bar runs while you build (9 s plus 1.5 s per ingredient). When it empties, they get whatever is on the plate. |
+
+### The shop
+
+Tips buy helpers for the rest of the run:
+
+| Perk | Price | What it does |
+| --- | --- | --- |
+| Order Tickets (3 levels) | $12, $20, $30 | Peek at a returning customer's order once per day per level. A peeked sandwich earns half points, no speed bonus and half the tip. |
+| "Speak Slowly" Sign (2) | $14, $24 | Orders stay on screen 20% longer per level. |
+| Bigger Tip Jar (2) | $12, $22 | Tips are 25% bigger per level. |
+| Free Pickle Policy | $18 | A one-slip sandwich no longer breaks your streak. |
+| Calming Tea | $26 | Once per day, an outraged customer costs the tea instead of a life. |
+| Comfy Shoes | $30 | One more life, permanently. |
+| Staff Cookie | $10, +$5 each time | One life back, right now. |
 
 ### How difficulty grows
 
@@ -51,89 +81,105 @@ Each day adds **one** new idea, so you never learn two things at once:
 | 8 | 8 | 3 | Three orders at once |
 | 9 | 8 | 3 | Sourdough, chicken, pepper jack, peppers, chipotle |
 | 10 | 9 | 3 | Avocado; up to 3 toppings |
-| 12+ | 10 | 4 | Four orders at once |
+| 11 | 9 | 3 | Mind-changers |
+| 12 | 10 | 4 | Four orders at once |
+| 13+ | 10 | 4 | Customers in a hurry; after that, orders just flash by a little faster |
 
-From day 3, the meat, cheese and sauce buttons stack, so you can tap two. Before that, tapping a second one swaps it. Orders stay on screen for 1.8 s plus a beat per ingredient. The beat starts at 1.55 s and shrinks by 0.05 s a day, down to 0.8 s. A three-item day-1 order gets about 6.5 s.
+From day 3, the meat, cheese and sauce buttons stack, so you can tap two. Before that, tapping a second one swaps it. Orders stay on screen for 1.8 s plus a beat per ingredient. The beat starts at 1.55 s and shrinks by 0.05 s a day, down to 0.8 s.
+
+### Trophies and settings
+
+There are 18 trophies, from "Serve your first sandwich" to "Twelve perfect in a row", plus a few for spectacular failure ("Cause ten meltdowns"). Settings have separate music and sound-effect volumes, a calmer-reactions switch (no screen shake, confetti or flashing) and a button to erase saved progress. Everything is stored in your browser only.
 
 ## Run it locally
 
 ```
 npm install
-npm run dev        # http://127.0.0.1:5351  (dev only: add ?day=5 to start on a later day)
+npm run dev        # http://127.0.0.1:5351
 npm test           # unit tests
 npm run build      # type-check + production build into dist/
 ```
 
-Vite and TypeScript with no framework or runtime dependencies: about 2,300 lines of TypeScript including tests. The faces, sandwiches, icons and all audio are generated in code.
+Dev-only helpers, stripped from production builds: `?day=8` starts the career on a later day, `?cash=50` starts with tips, and `window.__t` in the console is a small driver that plays through the real page (`await __t.play()`).
+
+Vite and TypeScript with no framework. The only runtime dependency is the self-hosted display font. About 5,000 lines of TypeScript including tests. The faces, sandwiches, scene, icons and all audio are generated in code.
 
 | File | What it does |
 | --- | --- |
-| `src/orders.ts` | Day parameters, order generation, phrasing, reading time and the daily schedule of arrivals and returns |
+| `src/orders.ts` | Day parameters, order generation, phrasing, reading time, mind-changes and the daily schedule of arrivals and returns |
 | `src/compare.ts` | Compares the built sandwich with the order: mistakes, severity, tier and what the customer yells |
-| `src/scoring.ts` | Points, streaks, lives and day bonus |
-| `src/face.ts` | Procedural customers and their expressions |
-| `src/sandwich.ts` | Draws the stacked sandwich and ingredient icons |
-| `src/audio.ts` | Web Audio music loop and sound effects |
-| `src/notepad.ts` | The drawing pad |
-| `src/main.ts` | Game flow and UI |
+| `src/scoring.ts` | Points, streaks, tips, lives and how perks and special customers bend them |
+| `src/cast.ts` | Who walks in today: regulars, the critic, mind-changers, rushers |
+| `src/perks.ts` | The shop: prices, limits and effects |
+| `src/progress.ts` | Lifetime stats and trophies |
+| `src/reviews.ts` | Star ratings, review text and customer names |
+| `src/daily.ts` | Daily Shift seed, numbering and share text |
+| `src/storage.ts` | Saved data, with migration from v1 |
+| `src/face.ts`, `src/sandwich.ts`, `src/scene.ts`, `src/icons.ts` | Procedural customers, the stacked sandwich, the deli wall and window, small icons |
+| `src/audio.ts` | Web Audio music and sound effects |
+| `src/clock.ts` | Game time that pauses with the tab and the pause menu |
+| `src/game.ts`, `src/screens.ts`, `src/ui.ts`, `src/main.ts` | A day at the counter, every menu and card, shared DOM helpers, and the run loop |
 
 ## Verification
 
-**Automated (Vitest, 49 tests, `npm test`):**
-- Difficulty ramp: day 2 only adds a second order (same menu, same topping count, no sauce, same return order); no day from 2 to 14 introduces more than one kind of new challenge; difficulty never eases from one day to the next; reading time matches the formula.
-- Order generation: only unlocked ingredients, in the right sections and in catalog order; topping counts per day; day 1 always has cheese and no sauce; doubles and "ALL the toppings" never appear before day 3 and show up at about the intended rates afterwards (sampled over 4,000 orders); seeded runs are deterministic; held orders are never identical.
-- Phrasing: counter-style text, "and" for doubles, "no cheese", "ALL the toppings!", and longer reading time for bigger orders.
-- Daily schedule, over 50 seeds per day: everyone orders once and returns once, after ordering, never above the hold cap, at least two orders held whenever the day allows it, the cap is actually reached on harder days, and returns are first-in-first-out before day 3.
-- Severity: perfect regardless of tap order; wrong meat → outraged; wrong meat and bread → meltdown; topping slips are minor; cheese and sauce wrong, missing and extra; missing bread or meat; an empty plate; doubles (any order, a forgotten second meat, an extra meat, one right and one wrong); the "ALL the toppings" order; severity only ever rising as more goes wrong; and the tier cut points.
-- Reaction lines name the actual mistake ("HAM?! I SAID TURKEY!"). Scoring covers the speed bonus, streak cap, each tier's points and lives, the day bonus and the life refill.
+**Automated (Vitest, 88 tests, `npm test`):**
+- **Orders:** only unlocked ingredients, in the right sections and catalog order; topping counts per day; doubles and "ALL the toppings" never before day 3 and at about the intended rates afterwards (4,000-order sample); seeded runs are deterministic; held orders are never identical; phrasing, colour tokens and reading time.
+- **Difficulty ramp:** day 2 only adds a second order; no day from 2 to 18 introduces more than one kind of new challenge; difficulty never eases.
+- **Daily schedule,** over 50 seeds per day: everyone orders once and returns once, after ordering, never above the hold cap, and the cap is really reached.
+- **Severity and reactions:** every mistake type, doubles, the everything order, an empty plate, tier cut points, and reaction lines that name the actual mistake.
+- **Scoring:** speed bonus, streak cap, tips, and each modifier (peek, critic, regular, the usual, Free Pickle Policy, Calming Tea, tip jar).
+- **Shop:** price ladders, maxing out, refusing purchases you can't afford, the cookie and the extra life.
+- **Cast:** one role per customer, at most two regulars, exactly one critic on critic days and never first in line, mind-changers and rushers only from their unlock days. A mind-changer's first version is always a real mistake if served.
+- **Daily Shift:** the same date always deals the same shift; numbering across month ends; share text has no spoilers.
+- **Reviews, trophies and saved data:** a line for every mistake type with no unfilled templates; trophies awarded once; v1 saves migrate; corrupt saves fall back to defaults.
+- **Art:** 150 random customers render in every expression and role with no broken numbers; hats never sit on tall hair; a sandwich draws one layer per ingredient; the window's sky stays valid from morning to night.
 
-**Checked by hand in a browser** (the Chromium-based in-app browser, at 1280×800 and an emulated 375×812 phone):
-- Title screen, how-to-play, day intro, a full day 1 with five perfect serves (score maths checked against the formula), the day summary and bonus, day 2, three wrong-meat serves down to game over, the saved high score and play again. (This full-loop run was on the first, steeper difficulty curve; the gentler ramp after Zach's play test is covered by unit tests and spot checks of later days.)
-- Every reaction tier on real customers, including the hat flying off, steam, the stage shake, and the "Wanted:" recap after a mistake. Doubles and "ALL the toppings!" appearing on days 3–6, plus "Where's the CHICKEN?! I said BOTH!" when the second meat was left off.
-- Drawing on the notepad with mouse drags on desktop and in the phone sheet, plus Wipe and Hide.
-- Layout with the full 22-ingredient menu: every section on one line with the notepad running to the bottom of the screen at 1440×900 and 1280×720, and on an emulated 375×812 phone the page fits with no scrolling.
-- The mute button, which persists across reloads. The production build contains none of the dev-only test hooks.
+**Checked by hand in a browser** (the Chromium-based in-app browser at 1280×760 and an emulated 375×812 phone, driven partly by the dev driver through the real page):
+- Title, how to play, trophies, settings (volume and calmer reactions persist), pause, quit to title.
+- Career days 1 to 4 end to end: tutorial hints, the chalkboard intro, scoring against the formulas, tips into the jar, the receipt, reviews, a new regular and a lost one, the shop (buying a ticket, tea, shoes; refusing a cookie at full lives), game over and the saved best.
+- Peeking with an Order Ticket (half points, half tip), Calming Tea absorbing a meltdown, a regular's "the usual" bonus, a mind-changer, a food critic and an in-a-hurry customer whose patience ran out.
+- A full Daily Shift, its result card and the saved result on the title screen.
+- Phone layout with the full menu: everything fits in 812 px with no scrolling.
+- The production build contains none of the dev-only hooks.
 
-**Never tested:** what the music and sound effects actually sound like. The audio code ran without errors, but no human has listened to it yet. Also untested: real phones and touch input on actual devices, Safari and Firefox, screen readers, and real players. The difficulty curve past day 6 rests on reasoning, not play.
+**Never tested:** what the music and sound effects sound like (the audio code runs without errors, but the agent can't hear). Real phones and touch, Safari and Firefox, screen readers, and real players. Days past 14 and the long-run economy rest on reasoning and unit tests, not play.
 
 ## Known limitations
 
-- Balance is on its second pass. After Zach's first play test (day 2 felt "hellish"), the ramp was slowed to one new idea per day and reading time went up about 1.4x. Later days still need real players.
-- The notepad is a convenience that makes the memory test easier. That is intentional; it has no effect on scoring.
-- On phones, the open notepad sheet covers the customer's face. Hide it to watch them react.
-- Colour isn't the only signal (ingredients are labelled), but there is no high-contrast mode, and the reaction animations stop only when your system's reduce-motion setting is on.
-- Scores live in your browser's localStorage, so clearing site data resets them.
-- The display font loads from Google Fonts. With no connection, a rounded system font is used instead.
+- Balance is unproven for v2. The prices, tip sizes and special-customer rates are first guesses. After Zach's v1 play test (day 2 felt "hellish"), the ramp was slowed to one new idea per day and reading time went up about 1.4x; the shop's tickets, sign and tea are meant to soften it further.
+- The notepad and Order Tickets make the memory test easier on purpose. The "Pure Memory" trophy is for days without either, but it only notices new strokes, not notes left over from the day before.
+- On phones, the open notepad sheet covers the customer's face.
+- Colour is never the only signal (ingredients are labelled), but there is no high-contrast mode.
+- Progress lives in your browser's localStorage. Clearing site data resets it, and it does not sync between the Vercel site and the Arcade copy.
+- The Daily Shift uses your device's local date, so time zones roll over at different moments.
 
 ## Story
 
 Zach picked the concept from a few game ideas: a sandwich counter where customers call out an order, walk off, and come back, with later days overlapping customers so it tests juggling memory rather than raw capacity. He asked for customers who react ridiculously to wrong orders, scaled to how wrong they are; for original, indie-looking procedural faces that don't resemble any existing game's style; and for simple food or indie background music with a mute button and a few sound effects.
 
-Partway through the build, he added two more requests. One was a notepad you can draw on to help you remember. The other was letting people order more than one thing from a section from day 3 on, including a rare customer who orders every topping, "because that'd be funny". After playing it, he found day 2 far too hard because it added a second customer and a bigger menu at once. He asked for a slower ramp, a little more reading time, a thicker marker, a notepad that fills the screen, and each menu section on one line. An AI coding agent built, tested and deployed the game in one session.
+During the first build he added a notepad you can draw on and multi-item orders from day 3, including a rare customer who orders every topping, "because that'd be funny". After playing it, he found day 2 far too hard because it added a second customer and a bigger menu at once, and asked for a slower ramp, more reading time, a thicker marker, a notepad that fills the screen, and each menu section on one line.
+
+For v2 he asked for a long polishing pass: new art, screens, additions and balancing, built out to "good quality" on the agent's own definition. The agent took that to mean a reason to keep playing (tips, a shop, regulars, trophies, a daily shift), a scene and customers with some life in them, and tools that soften the difficulty he ran into.
 
 ## AI assistance and Zach's role
 
 AI coding agents built this game. Zach directed it.
 
-- **Zach decided** the concept and the core loop (order, leave, return, build from memory; overlapping customers later); over-the-top reactions scaled to how wrong the order is; original procedural faces; simple background music with mute and sound effects; the drawing notepad; and multi-item orders from day 3, including the rare everything order. **He play-tested** the first build and asked for the slower ramp, about 1.4x the reading time, a thicker marker, a full-height notepad and one-line menu sections.
-- **The planning chat (Claude, in Zach's Foundry hub)** turned that into the build brief and the publication requirements.
-- **A Claude Code agent (Claude Opus 5.5)** wrote all the code, tests, art, music and README; checked the game in a browser at desktop and phone widths; and deployed it. It chose the scoring model, the severity weights and tiers, the ingredient catalog and the difficulty curve. It also made these choices:
-  - The face style: flat fills knocked slightly off their ink outlines, like a misregistered print, with five head shapes and mix-and-match features.
-  - On phones, the notepad became a slide-over sheet so nothing needs scrolling.
-  - Doubles became "turkey and ham", and an extra meat counts as a smaller mistake than a swapped meat.
-  - The rate for "ALL the toppings" is 1 in 16.
-- **Not yet done by Zach:** a play test of the rebalanced ramp, listening to the music on purpose, and a check on real phones.
+- **Zach decided** the concept and the core loop; over-the-top reactions scaled to how wrong the order is; original procedural faces; background music with mute and sound effects; the drawing notepad; multi-item orders and the rare everything order. **He play-tested** v1 and asked for the slower ramp, about 1.4x the reading time, the bigger notepad and one-line menu sections. He then commissioned the v2 polish pass and left its contents to the agent.
+- **The planning chat (Claude, in Zach's Foundry hub)** turned the original idea into the build brief and the publication requirements.
+- **Claude Code agents wrote all the code, tests, art, music and this README** (v1 with Claude Opus 5.5, v2 with Claude Fable 5.2), checked the game in a browser and deployed it. The agent chose the scoring model, severity weights, ingredient catalog and difficulty curve, and for v2 everything in the feature list: tips and the shop, regulars, the critic, mind-changers and rushers, the Daily Shift, trophies, reviews, the deli scene, colour-coded orders, voice blips, settings and pause.
+- **Not yet done by Zach:** playing v2, listening to the music on purpose, and a check on real phones.
 
 ## Attribution
 
-- **Music and sound effects:** original, synthesised live in the browser with the Web Audio API (`src/audio.ts`). The loop is a swung four-chord deli shuffle with walking bass, keys, a marimba hook and brushes. There are no audio files or third-party recordings.
-- **Font:** [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano, loaded from Google Fonts under the SIL Open Font License 1.1.
-- **Art:** the faces, sandwiches, ingredient icons and favicon are hand-written SVG generated in code. There are no third-party images.
+- **Music and sound effects:** original, synthesised live in the browser with the Web Audio API (`src/audio.ts`). The shift tune is a swung four-chord deli shuffle with walking bass, keys, a marimba hook and brushes; the menu tune is a slower take on the same chords. There are no audio files or third-party recordings.
+- **Font:** [Lilita One](https://fonts.google.com/specimen/Lilita+One) by Juan Montoreano, SIL Open Font License 1.1, bundled through the [`@fontsource/lilita-one`](https://www.npmjs.com/package/@fontsource/lilita-one) package so the game works offline.
+- **Art:** the faces, sandwiches, scene, icons and favicon are hand-written SVG generated in code. There are no third-party images.
 - **Dev dependencies:** Vite, TypeScript and Vitest.
 
 ## Deployment
 
-Hosted on Vercel at https://order-up-game.vercel.app. Pushes to `main` auto-deploy through Vercel Git integration. Manual deploy: `vercel deploy --prod` from a linked checkout.
+Hosted on Vercel at https://order-up-game.vercel.app. Pushes to `main` auto-deploy through Vercel Git integration. Manual deploy: `vercel deploy --prod` from a linked checkout. The Foundry Arcade builds its own copy from a pinned commit of this repo under `/play/order-up/`.
 
 ## License
 
