@@ -13,11 +13,14 @@ import type { Tier } from './compare';
 
 export type Expression = 'neutral' | 'away' | Tier;
 
-type HeadKind = 'egg' | 'block' | 'pear' | 'pill' | 'gem';
-type HairKind = 'none' | 'bowl' | 'spikes' | 'cloud' | 'bun' | 'part' | 'mohawk' | 'long' | 'flat';
+type HeadKind = 'egg' | 'block' | 'pear' | 'pill' | 'gem' | 'heart' | 'bean' | 'wedge';
+type HairKind = 'none' | 'bowl' | 'spikes' | 'cloud' | 'bun' | 'part' | 'mohawk' | 'long' | 'flat' | 'afro' | 'pigtails' | 'wave' | 'buzz';
+type OutfitKind = 'tee' | 'stripes' | 'hoodie' | 'apron' | 'tie' | 'dots';
+/** Special customers wear something that marks them out. */
+export type Role = 'critic' | 'regular' | null;
 type EyeKind = 'dot' | 'ring' | 'lid';
 type NoseKind = 'tri' | 'button' | 'long' | 'hook';
-type HatKind = 'none' | 'beanie' | 'cap' | 'band';
+type HatKind = 'none' | 'beanie' | 'cap' | 'band' | 'beret' | 'bucket';
 
 export interface FaceSpec {
   head: HeadKind;
@@ -34,13 +37,20 @@ export interface FaceSpec {
   freckles: boolean;
   earrings: boolean;
   shirt: string;
+  outfit: OutfitKind;
+  beard: boolean;
+  headphones: boolean;
+  bow: boolean;
+  scarf: boolean;
+  /** Seconds of delay before the first blink, so a crowd doesn't blink in unison. */
+  blink: number;
   /** Resting mouth: a tiny smile, a flat line or a smirk. */
   rest: 'smile' | 'flat' | 'smirk';
 }
 
 const INK = '#2a1a2e';
-const SKINS = ['#f6d3b3', '#e9b48e', '#d39a6a', '#b77a4c', '#8f5a36', '#6b4026', '#f2c6a0', '#c98d63'];
-const HAIR = ['#2a1a2e', '#5b3420', '#a4582b', '#e2b04a', '#d8d1c6', '#7b2d4f', '#3e5c8a', '#c2412f'];
+const SKINS = ['#f6d3b3', '#e9b48e', '#d39a6a', '#b77a4c', '#8f5a36', '#6b4026', '#f2c6a0', '#c98d63', '#fbe0c8', '#a56a43', '#5a3420', '#e3a57c'];
+const HAIR = ['#2a1a2e', '#2a1a2e', '#5b3420', '#5b3420', '#a4582b', '#e2b04a', '#d8d1c6', '#7b2d4f', '#3e5c8a', '#c2412f', '#2f8f7f', '#f08fb0'];
 const BRIGHT = ['#e8553d', '#2f9e8f', '#f2b134', '#5867c9', '#d65a9a', '#6fae4a', '#ef8a3a', '#8a5cc7'];
 
 const HEADS: Record<HeadKind, { d: string; half: number; eyeY: number }> = {
@@ -49,15 +59,24 @@ const HEADS: Record<HeadKind, { d: string; half: number; eyeY: number }> = {
   pear: { d: 'M100 46C134 46 148 76 152 102C168 126 170 160 158 180C146 194 124 198 100 198C76 198 54 194 42 180C30 160 32 126 48 102C52 76 66 46 100 46Z', half: 62, eyeY: 116 },
   pill: { d: 'M100 36C138 36 156 60 156 96V152C156 182 134 198 100 198C66 198 44 182 44 152V96C44 60 62 36 100 36Z', half: 56, eyeY: 108 },
   gem: { d: 'M100 42L160 90L152 168L100 198L48 168L40 90Z', half: 60, eyeY: 114 },
+  heart: { d: 'M100 48C140 38 172 62 168 102C166 142 138 182 100 198C62 182 34 142 32 102C28 62 60 38 100 48Z', half: 66, eyeY: 110 },
+  bean: { d: 'M92 42C140 36 166 70 164 112C162 150 150 196 108 198C66 200 38 172 36 130C34 90 50 46 92 42Z', half: 62, eyeY: 114 },
+  wedge: { d: 'M70 46H130C146 46 152 56 154 70L168 160C170 184 156 196 136 196H64C44 196 30 184 32 160L46 70C48 56 54 46 70 46Z', half: 62, eyeY: 114 },
 };
 
 export function randomFace(rng: Rng): FaceSpec {
-  const hat = pick(rng, ['none', 'none', 'none', 'beanie', 'cap', 'band'] as HatKind[]);
+  const hat = rng() < 0.38 ? pick(rng, ['beanie', 'cap', 'band', 'beret', 'bucket'] as HatKind[]) : 'none';
+  const mustache = rng() < 0.18;
   return {
     head: pick(rng, Object.keys(HEADS) as HeadKind[]),
     skin: pick(rng, SKINS),
     // Tall styles would poke through a hat, so hats only pair with low hair.
-    hair: pick(rng, (hat === 'none' ? ['none', 'bowl', 'spikes', 'cloud', 'bun', 'part', 'mohawk', 'long', 'flat'] : ['none', 'bowl', 'part', 'long', 'flat']) as HairKind[]),
+    hair: pick(
+      rng,
+      (hat === 'none'
+        ? ['none', 'bowl', 'spikes', 'cloud', 'bun', 'part', 'mohawk', 'long', 'flat', 'afro', 'pigtails', 'wave', 'buzz']
+        : ['none', 'bowl', 'part', 'long', 'flat', 'pigtails', 'buzz']) as HairKind[],
+    ),
     hairColor: pick(rng, HAIR),
     eyes: pick(rng, ['dot', 'ring', 'lid'] as EyeKind[]),
     eyeGap: 22 + Math.floor(rng() * 10),
@@ -65,10 +84,16 @@ export function randomFace(rng: Rng): FaceSpec {
     hat,
     hatColor: pick(rng, BRIGHT),
     glasses: rng() < 0.28 ? pick(rng, ['round', 'square'] as const) : 'none',
-    mustache: rng() < 0.2,
+    mustache,
     freckles: rng() < 0.3,
     earrings: rng() < 0.25,
     shirt: pick(rng, BRIGHT),
+    outfit: pick(rng, ['tee', 'tee', 'stripes', 'hoodie', 'apron', 'tie', 'dots'] as OutfitKind[]),
+    beard: !mustache && rng() < 0.14,
+    headphones: hat === 'none' && rng() < 0.1,
+    bow: hat === 'none' && rng() < 0.1,
+    scarf: rng() < 0.12,
+    blink: Math.round(rng() * 40) / 10,
     rest: pick(rng, ['smile', 'flat', 'smirk'] as const),
   };
 }
@@ -84,9 +109,17 @@ function shade(hex: string, amount: number): string {
   return `#${((ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).padStart(6, '0')}`;
 }
 
+const disc = (x: number, y: number, r: number) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+
 function hairBack(f: FaceSpec): string {
-  if (f.hair !== 'long') return '';
-  return riso('M30 124C24 54 60 30 100 30C140 30 176 54 170 124L178 214H140L136 120H64L60 214H22Z', f.hairColor, 5, 3);
+  const c = f.hairColor;
+  if (f.hair === 'long') return riso('M30 124C24 54 60 30 100 30C140 30 176 54 170 124L178 214H140L136 120H64L60 214H22Z', c, 5, 3);
+  if (f.hair === 'afro') return riso(disc(100, 84, 70), c, 5, 3);
+  if (f.hair === 'pigtails') {
+    return riso(disc(20, 126, 21), c, 3, 2) + riso(disc(180, 126, 21), c, 3, 2) +
+      `<circle cx="38" cy="112" r="6" fill="${f.hatColor}" stroke="${INK}" stroke-width="2.5"/><circle cx="162" cy="112" r="6" fill="${f.hatColor}" stroke="${INK}" stroke-width="2.5"/>`;
+  }
+  return '';
 }
 
 function hairFront(f: FaceSpec): string {
@@ -112,6 +145,14 @@ function hairFront(f: FaceSpec): string {
       return riso('M34 112C30 56 62 34 100 34C138 34 170 56 166 112C150 80 130 68 112 66C112 76 104 84 92 86C76 88 52 92 34 112Z', c);
     case 'flat':
       return riso('M38 82C42 52 66 40 100 40C134 40 158 52 162 82Z', c);
+    case 'afro':
+      return riso('M42 100C48 66 74 54 100 54C126 54 152 66 158 100C140 82 60 82 42 100Z', c, 3, 2);
+    case 'pigtails':
+      return riso('M34 108C30 58 62 36 100 36C138 36 170 58 166 108C152 84 124 70 100 70C76 70 48 84 34 108Z', c);
+    case 'wave':
+      return riso('M32 110C26 60 60 30 104 34C150 30 176 66 166 108C158 86 150 76 136 72C126 84 104 86 92 76C80 88 56 86 44 96C38 100 34 104 32 110Z', c);
+    case 'buzz':
+      return `<path d="M40 94C42 56 68 42 100 42C132 42 158 56 160 94C150 72 128 62 100 62C72 62 50 72 40 94Z" fill="${c}" opacity=".85" transform="translate(3 2)"/><path d="M40 94C42 56 68 42 100 42C132 42 158 56 160 94" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>`;
   }
 }
 
@@ -126,6 +167,10 @@ function hat(f: FaceSpec): string {
       return `<g class="hat">${riso('M38 84C38 42 66 28 100 28C134 28 162 42 162 84Z', c)}${riso('M140 76C160 70 188 74 198 86C180 92 156 90 140 86Z', shade(c, -0.2), 3, 2)}</g>`;
     case 'band':
       return `<g class="hat">${riso('M36 74C60 64 140 64 164 74V90C140 80 60 80 36 90Z', c, 3, 2)}</g>`;
+    case 'beret':
+      return `<g class="hat">${riso('M34 80C26 42 70 22 108 26C146 28 176 48 164 76C132 62 70 64 34 80Z', c)}<path d="M104 26l6-12" stroke="${INK}" stroke-width="4" stroke-linecap="round"/></g>`;
+    case 'bucket':
+      return `<g class="hat">${riso('M50 80C50 44 72 30 100 30C128 30 150 44 150 80Z', c)}${riso('M26 86C60 70 140 70 174 86C150 100 50 100 26 86Z', shade(c, -0.18), 3, 2)}</g>`;
   }
 }
 
@@ -261,8 +306,57 @@ function steam(half: number, eyeY: number): string {
   ].join('');
 }
 
+const BODY = 'M14 262C18 226 56 204 100 204C144 204 182 226 186 262Z';
+
+function outfit(f: FaceSpec, role: Role): string {
+  const c = f.shirt;
+  const dark = shade(c, -0.22);
+  const light = shade(c, 0.25);
+  const clip = `<defs><clipPath id="ou-body"><path d="${BODY}" transform="translate(5 3)"/></clipPath></defs>`;
+  const outline = `<path d="${BODY}" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`;
+  const fill = `<path d="${BODY}" fill="${c}" transform="translate(5 3)"/>`;
+  const vneck = `<path d="M84 206L100 228L116 206" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/>`;
+  let inner = '';
+  let over = vneck;
+  switch (f.outfit) {
+    case 'stripes':
+      inner = [220, 234, 248].map((y) => `<path d="M0 ${y}H200" stroke="${light}" stroke-width="7"/>`).join('');
+      break;
+    case 'dots':
+      inner = [[40, 244], [66, 226], [92, 246], [118, 232], [144, 246], [166, 232], [60, 256], [128, 256]]
+        .map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${light}"/>`)
+        .join('');
+      break;
+    case 'hoodie':
+      inner = `<path d="M60 262C62 236 82 222 100 228C118 222 138 236 140 262Z" fill="${dark}" opacity=".5"/>`;
+      over = `<path d="M70 210C84 226 116 226 130 210" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><path d="M88 222V246M112 222V246" stroke="#fff7e8" stroke-width="3.5" stroke-linecap="round"/><circle cx="88" cy="248" r="3" fill="#fff7e8"/><circle cx="112" cy="248" r="3" fill="#fff7e8"/>`;
+      break;
+    case 'apron':
+      over = vneck + `<path d="M74 262V232H126V262" fill="#fff7e8" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M76 232L88 208M124 232L112 208" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><path d="M90 244H110" stroke="${dark}" stroke-width="3" stroke-linecap="round"/>`;
+      break;
+    case 'tie':
+      over = `<path d="M80 208L100 222L120 208L112 204H88Z" fill="#fff7e8" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M96 222H104L108 248L100 258L92 248Z" fill="${shade(f.hatColor, -0.1)}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+      break;
+    default:
+      break;
+  }
+  if (role === 'critic') {
+    // Bow tie and a little press pass.
+    over = `<path d="M80 208L100 220L120 208L112 204H88Z" fill="#fff7e8" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M100 222L84 212V234ZM100 222L116 212V234Z" fill="#c2412f" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="223" r="4" fill="#c2412f" stroke="${INK}" stroke-width="2.5"/><path d="M134 232h22v18h-22z" fill="#fff7e8" stroke="${INK}" stroke-width="2.5"/><path d="M138 238h14M138 244h9" stroke="${INK}" stroke-width="2"/>`;
+  }
+  if (role === 'regular') {
+    over += `<path d="M146 240c-5-7-14-1-8 6l8 8 8-8c6-7-3-13-8-6Z" fill="#ff6b81" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  }
+  return `<g class="body">${clip}${fill}<g clip-path="url(#ou-body)">${inner}</g>${outline}${over}</g>`;
+}
+
+export interface FaceOptions {
+  role?: Role;
+}
+
 /** Full customer: shoulders, head and features, as an SVG string. */
-export function faceSvg(f: FaceSpec, expr: Expression = 'neutral'): string {
+export function faceSvg(f: FaceSpec, expr: Expression = 'neutral', opts: FaceOptions = {}): string {
+  const role = opts.role ?? null;
   const head = HEADS[f.head];
   const ey = head.eyeY;
   const left = { x: 100 - f.eyeGap, y: ey };
@@ -273,10 +367,16 @@ export function faceSvg(f: FaceSpec, expr: Expression = 'neutral'): string {
   const skin = expr === 'meltdown' ? '#e8553d' : f.skin;
   const earL = 100 - head.half;
   const earR = 100 + head.half;
+  const wide = head.half / 62;
+  const scaleX = (inner: string) => `<g transform="translate(100 0) scale(${wide.toFixed(3)} 1) translate(-100 0)">${inner}</g>`;
 
   const parts: string[] = [];
-  parts.push(`<g class="body">${riso('M14 262C18 226 56 204 100 204C144 204 182 226 186 262Z', f.shirt, 5, 3)}<path d="M84 206L100 228L116 206" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/></g>`);
+  if (f.outfit === 'hoodie') parts.push(riso('M50 222C36 168 164 168 150 222Z', shade(f.shirt, -0.12), 4, 3));
+  parts.push(outfit(f, role));
   parts.push(`<path d="M86 186H114V210H86Z" fill="${shade(f.skin, -0.15)}"/>`);
+  if (f.scarf && role !== 'critic') {
+    parts.push(riso('M66 198C84 210 116 210 134 198L138 216C116 228 84 228 62 216Z', f.hatColor, 3, 2) + riso('M118 220L132 216L138 250L122 252Z', shade(f.hatColor, -0.15), 3, 2));
+  }
   parts.push(hairBack(f));
   parts.push(riso(`M${earL - 8} ${ey + 10}a10 13 0 1 0 20 0a10 13 0 1 0 -20 0Z`, skin, 2, 2, 3));
   parts.push(riso(`M${earR - 12} ${ey + 10}a10 13 0 1 0 20 0a10 13 0 1 0 -20 0Z`, skin, 2, 2, 3));
@@ -300,25 +400,58 @@ export function faceSvg(f: FaceSpec, expr: Expression = 'neutral'): string {
     const op = expr === 'perfect' ? 0.55 : 0.22;
     parts.push(`<ellipse cx="${left.x - 6}" cy="${ey + 24}" rx="10" ry="6" fill="#ff7a8a" opacity="${op}"/><ellipse cx="${right.x + 6}" cy="${ey + 24}" rx="10" ry="6" fill="#ff7a8a" opacity="${op}"/>`);
   }
+  if (f.beard && !furious) {
+    parts.push(
+      scaleX(
+        riso(
+          `M40 ${ey + 22}C42 ${ey + 70} 68 ${ey + 96} 100 ${ey + 96}C132 ${ey + 96} 158 ${ey + 70} 160 ${ey + 22}C148 ${ey + 46} 124 ${ey + 36} 100 ${ey + 36}C76 ${ey + 36} 52 ${ey + 46} 40 ${ey + 22}Z`,
+          f.hairColor,
+          3,
+          2,
+        ),
+      ),
+    );
+  }
   parts.push(hairFront(f));
-  parts.push(mouth(f, expr, mouthY));
+  if (expr === 'neutral') {
+    // Two mouths: the resting one, and an open one that CSS flips to while they talk.
+    parts.push(`<g class="mouth-rest">${mouth(f, expr, mouthY)}</g><g class="mouth-talk"><ellipse cx="100" cy="${mouthY + 5}" rx="9" ry="8" fill="${INK}"/><ellipse cx="100" cy="${mouthY + 9}" rx="5" ry="3" fill="#e8607a"/></g>`);
+  } else {
+    parts.push(mouth(f, expr, mouthY));
+  }
   parts.push(nose(f, noseY));
   if (f.mustache && !furious) {
     parts.push(riso(`M78 ${noseY + 14}C86 ${noseY + 6} 96 ${noseY + 8} 100 ${noseY + 12}C104 ${noseY + 8} 114 ${noseY + 6} 122 ${noseY + 14}C112 ${noseY + 20} 104 ${noseY + 18} 100 ${noseY + 16}C96 ${noseY + 18} 88 ${noseY + 20} 78 ${noseY + 14}Z`, f.hairColor, 2, 2, 3));
   }
-  parts.push(eye(f, left, expr, -1), eye(f, right, expr, 1));
+  const blinks = expr === 'neutral' || expr === 'meh';
+  parts.push(`<g class="eyes${blinks ? ' blink' : ''}" style="animation-delay:${f.blink}s">${eye(f, left, expr, -1)}${eye(f, right, expr, 1)}</g>`);
   parts.push(brow(left, expr, -1), brow(right, expr, 1));
-  if (f.glasses !== 'none') {
+  if (f.glasses !== 'none' && role !== 'critic') {
     const lens = (p: Pt) =>
       f.glasses === 'round'
         ? `<circle cx="${p.x}" cy="${p.y}" r="15" fill="#bfe3ff" fill-opacity=".18" stroke="${INK}" stroke-width="3.5"/>`
         : `<rect x="${p.x - 15}" y="${p.y - 12}" width="30" height="24" rx="4" fill="#bfe3ff" fill-opacity=".18" stroke="${INK}" stroke-width="3.5"/>`;
     parts.push(`<g class="glasses">${lens(left)}${lens(right)}<path d="M${left.x + 15} ${ey}H${right.x - 15}" stroke="${INK}" stroke-width="3.5"/></g>`);
   }
+  if (role === 'critic') {
+    // A monocle on a chain. It pops off with everything else when they lose it.
+    parts.push(`<g class="glasses"><circle cx="${right.x}" cy="${ey}" r="16" fill="#bfe3ff" fill-opacity=".22" stroke="#d9a520" stroke-width="4"/><circle cx="${right.x}" cy="${ey}" r="16" fill="none" stroke="${INK}" stroke-width="1.5"/><path d="M${right.x + 12} ${ey + 11}C${right.x + 30} ${ey + 40} ${right.x + 20} ${ey + 70} ${right.x + 6} ${ey + 92}" fill="none" stroke="#d9a520" stroke-width="2.5" stroke-dasharray="3 3"/></g>`);
+  }
   if (expr === 'upset' || expr === 'outraged') {
     parts.push(`<path class="sweat" d="M${right.x + 26} ${ey - 26}C${right.x + 20} ${ey - 14} ${right.x + 22} ${ey - 6} ${right.x + 28} ${ey - 6}C${right.x + 34} ${ey - 6} ${right.x + 36} ${ey - 14} ${right.x + 26} ${ey - 26}Z" fill="#8fd3ff" stroke="${INK}" stroke-width="2.5"/>`);
   }
   parts.push(`</g>`);
+  if (f.bow) {
+    parts.push(`<g class="hat"><path d="M136 56L116 44V70ZM136 56L156 44V70Z" fill="${f.hatColor}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="136" cy="57" r="5" fill="${shade(f.hatColor, -0.2)}" stroke="${INK}" stroke-width="2.5"/></g>`);
+  }
+  if (f.headphones) {
+    parts.push(
+      `<g class="hat"><path d="M${earL - 2} ${ey + 4}C${earL - 6} 14 ${earR + 6} 14 ${earR + 2} ${ey + 4}" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="M${earL - 2} ${ey + 4}C${earL - 6} 14 ${earR + 6} 14 ${earR + 2} ${ey + 4}" fill="none" stroke="${f.hatColor}" stroke-width="4" stroke-linecap="round"/>` +
+        riso(`M${earL - 14} ${ey - 8}h14a4 4 0 0 1 4 4v28a4 4 0 0 1 -4 4h-14a4 4 0 0 1 -4 -4v-28a4 4 0 0 1 4 -4Z`, f.hatColor, 2, 2, 3) +
+        riso(`M${earR} ${ey - 8}h14a4 4 0 0 1 4 4v28a4 4 0 0 1 -4 4h-14a4 4 0 0 1 -4 -4v-28a4 4 0 0 1 4 -4Z`, f.hatColor, 2, 2, 3) +
+        `</g>`,
+    );
+  }
   parts.push(hat(f));
   if (furious) {
     parts.push(`<g class="anger"><path d="M150 40l8 12 12-8-6 14 14 4-14 4 6 14-12-8-8 12-2-14-14 2 10-10-10-10 14 2Z" fill="#e0323a" stroke="${INK}" stroke-width="2.5"/></g>`);
@@ -331,6 +464,6 @@ export function faceSvg(f: FaceSpec, expr: Expression = 'neutral'): string {
 }
 
 /** Head-only thumbnail for the waiting line. */
-export function thumbSvg(f: FaceSpec): string {
-  return faceSvg(f, 'away').replace('viewBox="-30 -40 260 304"', 'viewBox="10 10 180 200"');
+export function thumbSvg(f: FaceSpec, expr: Expression = 'away', opts: FaceOptions = {}): string {
+  return faceSvg(f, expr, opts).replace('viewBox="-30 -40 260 304"', 'viewBox="6 6 188 206"');
 }

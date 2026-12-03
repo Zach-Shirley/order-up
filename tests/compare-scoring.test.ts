@@ -140,7 +140,7 @@ describe('scoring', () => {
   });
 
   it('small mistakes cost points and the streak, big ones cost a life', () => {
-    expect(scoreServe(compareOrder(wanted, { ...exact, sauces: [] }), 2, 3)).toEqual({ points: 40, lifeLost: false, streak: 0, speedBonus: 0, multiplier: 1 });
+    expect(scoreServe(compareOrder(wanted, { ...exact, sauces: [] }), 2, 3)).toMatchObject({ points: 40, lifeLost: false, streak: 0, speedBonus: 0, multiplier: 1, tip: 1 });
     expect(scoreServe(compareOrder(wanted, { ...exact, cheeses: ['cheddar'] }), 2, 3)).toMatchObject({ points: 10, lifeLost: false });
     expect(scoreServe(compareOrder(wanted, { ...exact, meats: ['ham'] }), 2, 3)).toMatchObject({ points: 0, lifeLost: true, streak: 0 });
   });

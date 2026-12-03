@@ -29,6 +29,10 @@ export interface DayParams {
   secondsPerItem: number;
   /** Customers can come back in a different order from the one they ordered in. */
   shuffledReturns: boolean;
+  /** Chance a customer changes their mind mid-order ("...actually, make it ham"). Day 11+. */
+  changerChance: number;
+  /** Chance a customer is in a hurry and gives you limited time to build. Day 13+. */
+  rusherChance: number;
 }
 
 /**
@@ -43,7 +47,9 @@ export interface DayParams {
  *  8 three orders held at once
  *  9 sourdough, chicken, pepper jack, peppers, chipotle
  * 10 avocado; up to 3 toppings
+ * 11 mind-changers ("...actually, make it ham")
  * 12 four orders held at once
+ * 13 customers in a hurry (a patience bar while you build)
  * Reading time shrinks a little every day throughout.
  */
 export function dayParams(day: number): DayParams {
@@ -60,6 +66,22 @@ export function dayParams(day: number): DayParams {
     allToppingsChance: d < 3 ? 0 : 1 / 16,
     secondsPerItem: Math.max(0.8, 1.55 - (d - 1) * 0.05),
     shuffledReturns: d >= 6,
+    changerChance: d < 11 ? 0 : 0.15,
+    rusherChance: d < 13 ? 0 : 0.2,
+  };
+}
+
+/**
+ * The Daily Shift: the same eight customers for everyone on a given date.
+ * Mid-game difficulty, no lives, score attack.
+ */
+export function dailyParams(): DayParams {
+  return {
+    ...dayParams(5),
+    customers: 8,
+    maxHeld: 2,
+    shuffledReturns: true,
+    secondsPerItem: 1.3,
   };
 }
 
@@ -173,4 +195,70 @@ export function buildSchedule(rng: Rng, params: DayParams): ScheduleEvent[] {
     }
   }
   return events;
+}
+
+/** A customer who changes their mind: they first say `decoy`, then correct it to what the order really holds. */
+export interface Change {
+  section: 'bread' | 'meat' | 'cheese';
+  /** What they said first (not in the final order). */
+  decoy: string;
+  /** What they corrected it to (in the final order). */
+  real: string;
+}
+
+/** Pick a slip of the tongue for this order: one bread, meat or cheese swapped for another on today's counter. */
+export function generateChange(rng: Rng, order: Order, day: number): Change | null {
+  const options: Change[] = [];
+  const add = (section: Change['section'], real: string | undefined, category: Category, taken: string[]) => {
+    if (!real) return;
+    for (const i of available(category, day)) if (!taken.includes(i.id)) options.push({ section, decoy: i.id, real });
+  };
+  add('bread', order.bread, 'bread', [order.bread]);
+  add('meat', order.meats[0], 'meat', order.meats);
+  add('cheese', order.cheeses[0], 'cheese', order.cheeses);
+  return options.length ? pick(rng, options) : null;
+}
+
+/** The order as first (wrongly) spoken by a mind-changer. */
+export function decoyOrder(order: Order, change: Change): Order {
+  const swap = (ids: string[]) => canonical(ids.map((id) => (id === change.real ? change.decoy : id)));
+  return {
+    ...order,
+    bread: change.section === 'bread' ? change.decoy : order.bread,
+    meats: change.section === 'meat' ? swap(order.meats) : order.meats,
+    cheeses: change.section === 'cheese' ? swap(order.cheeses) : order.cheeses,
+  };
+}
+
+export function changeLine(change: Change): string {
+  const real = ingredient(change.real).name.toUpperCase();
+  const decoy = ingredient(change.decoy).name;
+  return `Wait, no. ${real}, not ${decoy}!`;
+}
+
+/** How many separate things there are to remember in an order. */
+export function itemCount(order: Order): number {
+  return 1 + order.meats.length + order.cheeses.length + order.toppings.length + order.sauces.length;
+}
+
+/** Seconds an impatient customer will wait while you build. Generous: about twice a brisk build. */
+export function patienceSeconds(order: Order): number {
+  return 9 + 1.5 * itemCount(order);
+}
+
+export interface Token {
+  text: string;
+  /** Which section of the menu the word belongs to, for colour-coding. */
+  category: Category;
+}
+
+/** The spoken order split into words tagged with their menu section. */
+export function orderTokens(order: Order, day = 0): Token[] {
+  const tokens: Token[] = [{ text: ingredient(order.bread).name, category: 'bread' }];
+  tokens.push({ text: names(order.meats), category: 'meat' });
+  tokens.push({ text: order.cheeses.length ? names(order.cheeses) : 'no cheese', category: 'cheese' });
+  if (day && isAllToppings(order, day)) tokens.push({ text: 'ALL the toppings', category: 'topping' });
+  else for (const t of order.toppings) tokens.push({ text: ingredient(t).name, category: 'topping' });
+  if (order.sauces.length) tokens.push({ text: names(order.sauces), category: 'sauce' });
+  return tokens;
 }

@@ -9,8 +9,7 @@ type Ctx = AudioContext;
 
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12);
 
-const BPM = 100;
-const BEAT = 60 / BPM;
+export type Track = 'shift' | 'menu';
 // Two passes through the progression; the second varies the melody.
 const CHORDS: number[][] = [
   [48, 52, 55, 59], // Cmaj7
@@ -38,6 +37,12 @@ const HOOK_B: number[][] = [
   [79, 0, 77, 0, 74, 71, 72, 0],
 ];
 
+export interface Levels {
+  muted: boolean;
+  music: number;
+  sfx: number;
+}
+
 export class Sound {
   private ctx: Ctx | null = null;
   private master!: GainNode;
@@ -47,10 +52,20 @@ export class Sound {
   private timer: number | null = null;
   private nextTime = 0;
   private step = 0;
+  private track: Track = 'shift';
+  private beat = 0.6;
   muted: boolean;
+  private music: number;
+  private sfx: number;
 
-  constructor(muted: boolean) {
-    this.muted = muted;
+  constructor(levels: Levels) {
+    this.muted = levels.muted;
+    this.music = levels.music;
+    this.sfx = levels.sfx;
+  }
+
+  get playing(): boolean {
+    return this.timer !== null && !this.muted && this.music > 0;
   }
 
   /** Must be called from a user gesture. */
@@ -63,10 +78,10 @@ export class Sound {
       this.master.gain.value = this.muted ? 0 : 1;
       this.master.connect(this.ctx.destination);
       this.musicBus = this.ctx.createGain();
-      this.musicBus.gain.value = 0.32;
+      this.musicBus.gain.value = 0.42 * this.music;
       this.musicBus.connect(this.master);
       this.sfxBus = this.ctx.createGain();
-      this.sfxBus.gain.value = 0.55;
+      this.sfxBus.gain.value = 0.7 * this.sfx;
       this.sfxBus.connect(this.master);
       const len = this.ctx.sampleRate;
       this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -82,11 +97,27 @@ export class Sound {
     this.master.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.03);
   }
 
-  startMusic(): void {
-    if (!this.ctx || this.timer !== null) return;
-    this.nextTime = this.ctx.currentTime + 0.1;
+  setLevels(music: number, sfx: number): void {
+    this.music = music;
+    this.sfx = sfx;
+    if (!this.ctx) return;
+    this.musicBus.gain.setTargetAtTime(0.42 * music, this.ctx.currentTime, 0.03);
+    this.sfxBus.gain.setTargetAtTime(0.7 * sfx, this.ctx.currentTime, 0.03);
+  }
+
+  /** Start (or switch to) a tune. The shift tune speeds up a touch on later days. */
+  startMusic(track: Track = 'shift', bpm = 100): void {
+    if (!this.ctx) return;
+    const beat = 60 / bpm;
+    if (this.timer !== null && this.track === track) {
+      this.beat = beat;
+      return;
+    }
+    this.track = track;
+    this.beat = beat;
     this.step = 0;
-    this.timer = window.setInterval(() => this.schedule(), 40);
+    this.nextTime = this.ctx.currentTime + 0.12;
+    if (this.timer === null) this.timer = window.setInterval(() => this.schedule(), 40);
   }
 
   stopMusic(): void {
@@ -102,16 +133,26 @@ export class Sound {
       this.playStep(this.step, this.nextTime);
       // Swung eighths: long-short.
       const swing = this.step % 2 === 0 ? 0.6 : 0.4;
-      this.nextTime += BEAT * swing;
+      this.nextTime += this.beat * swing;
       this.step = (this.step + 1) % 64;
     }
   }
 
   private playStep(step: number, t: number): void {
+    const BEAT = this.beat;
     const bar = Math.floor(step / 8) % 4;
     const pass = Math.floor(step / 32);
     const eighth = step % 8;
     const chord = CHORDS[bar];
+    if (this.track === 'menu') {
+      // After hours: just bass on 1 and 3, soft held chords and a sparse hook.
+      if (eighth === 0 || eighth === 4) this.tone(midi(BASS[bar][0] + (eighth === 4 ? 7 : 0)), t, BEAT * 1.8, 'triangle', 0.4, this.musicBus, 700);
+      if (eighth === 0) for (const n of chord) this.tone(midi(n + 12), t, BEAT * 3.6, 'triangle', 0.06, this.musicBus, 1400);
+      const hook = HOOK_A[bar][eighth];
+      if (hook && pass === 0 && eighth % 2 === 0) this.marimba(midi(hook - 12), t, 0.1);
+      if (eighth === 2 || eighth === 6) this.brush(t, 0.05);
+      return;
+    }
     if (eighth % 2 === 0) {
       this.tone(midi(BASS[bar][eighth / 2]), t, BEAT * 0.9, 'triangle', 0.5, this.musicBus, 900);
     }
@@ -308,5 +349,83 @@ export class Sound {
     [[60, 64, 67], [62, 65, 69], [64, 67, 72]].forEach((chord, i) =>
       chord.forEach((n) => this.tone(midi(n + 12), t + i * 0.16, i === 2 ? 0.9 : 0.18, 'triangle', 0.12, this.sfxBus, 3000)),
     );
+  }
+
+  /** One syllable of customer mumble. `pitch` is the customer's own voice (roughly 0.7 to 1.5). */
+  blip(pitch: number, shout = false): void {
+    if (!this.ctx) return;
+    const ctx = this.ctx;
+    const t = this.now;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const filter = ctx.createBiquadFilter();
+    const base = 230 * pitch * (shout ? 1.25 : 1) * (0.94 + Math.random() * 0.14);
+    osc.type = shout ? 'sawtooth' : 'square';
+    osc.frequency.setValueAtTime(base, t);
+    osc.frequency.linearRampToValueAtTime(base * (Math.random() < 0.5 ? 1.12 : 0.9), t + 0.05);
+    filter.type = 'lowpass';
+    filter.frequency.value = shout ? 2200 : 1300;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(shout ? 0.13 : 0.08, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.07);
+    osc.connect(filter).connect(gain).connect(this.sfxBus);
+    osc.start(t);
+    osc.stop(t + 0.08);
+  }
+
+  click(): void {
+    if (!this.ctx) return;
+    this.tone(880, this.now, 0.05, 'triangle', 0.14, this.sfxBus, 3000);
+  }
+
+  coin(count = 1): void {
+    if (!this.ctx) return;
+    const t = this.now;
+    for (let i = 0; i < Math.min(count, 6); i++) {
+      this.tone(midi(88 + (i % 2) * 5), t + i * 0.07, 0.25, 'square', 0.05, this.sfxBus, 6000);
+      this.tone(midi(95 + (i % 2) * 5), t + i * 0.07 + 0.03, 0.3, 'sine', 0.1, this.sfxBus);
+    }
+  }
+
+  /** Cash register: for buying a perk. */
+  register(): void {
+    if (!this.ctx) return;
+    const t = this.now;
+    this.brush(t, 0.3, this.sfxBus, 0.05, 2500);
+    this.tone(midi(84), t + 0.05, 0.5, 'sine', 0.2, this.sfxBus);
+    this.tone(midi(91), t + 0.12, 0.7, 'sine', 0.2, this.sfxBus);
+  }
+
+  /** Rubber stamp on the end-of-day receipt. */
+  stamp(): void {
+    if (!this.ctx) return;
+    const t = this.now;
+    this.brush(t, 0.35, this.sfxBus, 0.06, 900);
+    this.tone(90, t, 0.12, 'sine', 0.4, this.sfxBus);
+  }
+
+  /** Patience running low. */
+  tick(): void {
+    if (!this.ctx) return;
+    this.tone(1500, this.now, 0.04, 'square', 0.06, this.sfxBus, 4000);
+  }
+
+  nope(): void {
+    if (!this.ctx) return;
+    const t = this.now;
+    this.tone(160, t, 0.12, 'square', 0.1, this.sfxBus, 900);
+    this.tone(120, t + 0.1, 0.16, 'square', 0.1, this.sfxBus, 900);
+  }
+
+  trophy(): void {
+    if (!this.ctx) return;
+    const t = this.now;
+    [76, 79, 84, 88, 91].forEach((n, i) => this.tone(midi(n), t + i * 0.07, 0.5, 'triangle', 0.14, this.sfxBus, 5000));
+  }
+
+  /** A soft page-turn for peeking at a ticket. */
+  paper(): void {
+    if (!this.ctx) return;
+    this.brush(this.now, 0.2, this.sfxBus, 0.18, 3500);
   }
 }

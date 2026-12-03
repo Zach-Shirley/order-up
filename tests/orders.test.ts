@@ -42,7 +42,7 @@ describe('dayParams', () => {
 
   it('introduces at most one kind of new challenge per day', () => {
     const cats = ['bread', 'meat', 'cheese', 'topping', 'sauce'] as const;
-    for (let d = 2; d <= 14; d++) {
+    for (let d = 2; d <= 18; d++) {
       const a = dayParams(d - 1);
       const b = dayParams(d);
       const changes = [
@@ -51,6 +51,8 @@ describe('dayParams', () => {
         b.shuffledReturns !== a.shuffledReturns,
         b.noCheeseChance > a.noCheeseChance,
         b.doubleChance > a.doubleChance,
+        b.changerChance > a.changerChance,
+        b.rusherChance > a.rusherChance,
       ].filter(Boolean).length;
       expect(changes, `day ${d}`).toBeLessThanOrEqual(1);
     }

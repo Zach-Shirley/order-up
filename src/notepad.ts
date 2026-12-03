@@ -9,7 +9,8 @@ export class Notepad {
   private current: Point[] | null = null;
   private ctx: CanvasRenderingContext2D;
 
-  constructor(private canvas: HTMLCanvasElement) {
+  /** `onDraw` fires each time a stroke starts. */
+  constructor(private canvas: HTMLCanvasElement, private onDraw?: () => void) {
     this.ctx = canvas.getContext('2d')!;
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
@@ -41,6 +42,7 @@ export class Notepad {
     } catch {
       // Some synthetic or already-released pointers can't be captured; drawing still works.
     }
+    this.onDraw?.();
     this.current = [this.point(e)];
     this.strokes.push(this.current);
     this.redraw();

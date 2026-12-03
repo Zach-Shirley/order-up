@@ -77,34 +77,58 @@ function layerFor(id: string): Layer {
   }
 }
 
-export function sandwichSvg(s: BuiltSandwich): string {
-  const layers: Layer[] = [];
-  for (const id of canonical(s.sauces)) layers.push(layerFor(id));
-  for (const id of canonical(s.meats)) layers.push(layerFor(id));
-  for (const id of canonical(s.cheeses)) layers.push(layerFor(id));
-  for (const id of canonical(s.toppings)) layers.push(layerFor(id));
+export interface SandwichOptions {
+  /** A toothpick with an olive: the sandwich is finished and on its way. */
+  pick?: boolean;
+}
 
+function breadTop(id: string, y: number, color: string, accent: string): string {
+  const dome = (h: number) => `M34 ${y + 30}C34 ${y + 30 - h * 0.8} 60 ${y + 30 - h} 120 ${y + 30 - h}C180 ${y + 30 - h} 206 ${y + 30 - h * 0.8} 206 ${y + 30}Z`;
+  const shine = `<path d="M58 ${y + 9}Q120 ${y + 1} 182 ${y + 9}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>`;
+  const shape = (d: string) => `<path d="${d}" fill="${color}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
+  switch (id) {
+    case 'rye':
+      return shape(dome(30)) + shine + [70, 104, 140, 170].map((x, i) => `<ellipse cx="${x}" cy="${y + 12 + (i % 2) * 6}" rx="3.2" ry="1.6" fill="${accent}" transform="rotate(${i * 40} ${x} ${y + 12})"/>`).join('');
+    case 'wheat':
+      return shape(dome(30)) + shine + [64, 92, 120, 148, 176].map((x, i) => `<path d="M${x} ${y + 14 + (i % 2) * 5}l5 -3" stroke="#f3dfb4" stroke-width="2.5" stroke-linecap="round"/>`).join('');
+    case 'sourdough':
+      // A rounder, taller boule with scoring.
+      return shape(dome(40).replace(`M34 ${y + 30}`, `M30 ${y + 30}`).replace(`206 ${y + 30}Z`, `210 ${y + 30}Z`)) +
+        [84, 120, 156].map((x) => `<path d="M${x - 10} ${y + 16}Q${x} ${y - 2} ${x + 10} ${y + 16}" fill="none" stroke="${accent}" stroke-width="3" stroke-linecap="round"/>`).join('') +
+        `<path d="M56 ${y + 4}Q120 ${y - 8} 184 ${y + 4}" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="4" stroke-linecap="round"/>`;
+    default:
+      // Soft white sandwich loaf with a flat-ish top.
+      return shape(`M34 ${y + 30}V${y + 14}C34 ${y + 2} 50 ${y} 70 ${y}H170C190 ${y} 206 ${y + 2} 206 ${y + 14}V${y + 30}Z`) + `<path d="M56 ${y + 8}H184" stroke="#fff" stroke-opacity=".6" stroke-width="4" stroke-linecap="round"/><path d="M40 ${y + 22}H200" stroke="${accent}" stroke-opacity=".5" stroke-width="2"/>`;
+  }
+}
+
+export function sandwichSvg(s: BuiltSandwich, opts: SandwichOptions = {}): string {
+  const ids = [...canonical(s.sauces), ...canonical(s.meats), ...canonical(s.cheeses), ...canonical(s.toppings)];
   const out: string[] = [];
-  out.push(`<ellipse cx="120" cy="186" rx="104" ry="12" fill="#fff7e8" stroke="${INK}" stroke-width="3"/><ellipse cx="120" cy="184" rx="84" ry="7" fill="#efe2c8"/>`);
+  out.push(`<ellipse cx="120" cy="190" rx="100" ry="7" fill="#000" opacity=".18"/><ellipse cx="120" cy="186" rx="104" ry="12" fill="#fff7e8" stroke="${INK}" stroke-width="3"/><ellipse cx="120" cy="184" rx="84" ry="7" fill="#efe2c8"/>`);
   let y = 178;
   const bread = s.bread ? ingredient(s.bread) : null;
   if (bread) {
     y -= 16;
-    out.push(`<rect x="34" y="${y}" width="172" height="16" rx="7" fill="${bread.color}" stroke="${INK}" stroke-width="3"/><path d="M42 ${y + 5}H198" stroke="${bread.accent}" stroke-width="2" opacity=".6"/>`);
+    out.push(`<g class="layer" data-id="${bread.id}"><rect x="34" y="${y}" width="172" height="16" rx="7" fill="${bread.color}" stroke="${INK}" stroke-width="3"/><path d="M42 ${y + 5}H198" stroke="${bread.accent}" stroke-width="2" opacity=".6"/></g>`);
   }
   // Bottom to top, so each layer paints over the one beneath it.
-  for (const layer of layers) {
-    const probe = layer(0);
-    y -= probe.h;
-    out.push(layer(y).svg);
+  for (const id of ids) {
+    const layer = layerFor(id);
+    y -= layer(0).h;
+    out.push(`<g class="layer" data-id="${id}">${layer(y).svg}</g>`);
   }
   if (bread) {
-    y -= 30;
-    const seeds = bread.id === 'rye' ? [70, 104, 140, 170].map((x, i) => `<ellipse cx="${x}" cy="${y + 10 + (i % 2) * 5}" rx="3" ry="1.6" fill="${bread.accent}"/>`).join('') : '';
-    out.push(`<path d="M34 ${y + 30}C34 ${y + 6} 60 ${y} 120 ${y}C180 ${y} 206 ${y + 6} 206 ${y + 30}Z" fill="${bread.color}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M58 ${y + 9}Q120 ${y + 1} 182 ${y + 9}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>${seeds}`);
+    y -= bread.id === 'sourdough' ? 38 : 30;
+    const top = bread.id === 'sourdough' ? y + 8 : y;
+    out.push(`<g class="layer top" data-id="${bread.id}">${breadTop(bread.id, top, bread.color, bread.accent)}</g>`);
+    if (opts.pick) {
+      out.push(`<g class="pick"><path d="M120 ${y - 30}V${y + 22}" stroke="#c9a466" stroke-width="3.5" stroke-linecap="round"/><ellipse cx="120" cy="${y - 20}" rx="8" ry="9" fill="#7aa83a" stroke="${INK}" stroke-width="2.5"/><circle cx="120" cy="${y - 22}" r="3" fill="#e8553d"/></g>`);
+      y -= 34;
+    }
   }
-  const top = Math.min(0, y - 6);
-  return `<svg class="sandwich" viewBox="0 ${top} 240 ${200 - top}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your sandwich">${out.join('')}</svg>`;
+  const topEdge = Math.min(0, y - 6);
+  return `<svg class="sandwich" viewBox="0 ${topEdge} 240 ${200 - topEdge}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Your sandwich">${out.join('')}</svg>`;
 }
 
 /** Small icon for an ingredient button. */
