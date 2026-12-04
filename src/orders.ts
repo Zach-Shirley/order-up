@@ -41,10 +41,10 @@ export interface DayParams {
  *  2 two orders held at once (same small menu)
  *  3 rare doubles ("turkey and ham") and the rare "ALL the toppings!"
  *  4 sauces
- *  5 salami, provolone, onion; up to 2 toppings
+ *  5 three orders held at once
  *  6 customers come back in any order
  *  7 "no cheese"
- *  8 three orders held at once
+ *  8 salami, provolone, onion; up to 2 toppings
  *  9 sourdough, chicken, pepper jack, peppers, chipotle
  * 10 avocado; up to 3 toppings
  * 11 mind-changers ("...actually, make it ham")
@@ -57,9 +57,9 @@ export function dayParams(day: number): DayParams {
   return {
     day: d,
     customers: Math.min(4 + Math.floor(d / 2), 10),
-    maxHeld: d === 1 ? 1 : d < 8 ? 2 : d < 12 ? 3 : 4,
+    maxHeld: d === 1 ? 1 : d < 5 ? 2 : d < 12 ? 3 : 4,
     minToppings: d < 7 ? 0 : d < 11 ? 1 : 2,
-    maxToppings: d < 5 ? 1 : d < 10 ? 2 : 3,
+    maxToppings: d < 8 ? 1 : d < 10 ? 2 : 3,
     noCheeseChance: d < 7 ? 0 : 0.25,
     sauceChance: d < 4 ? 0 : d < 9 ? 0.5 : 0.7,
     doubleChance: d < 3 ? 0 : 0.1,
@@ -76,10 +76,14 @@ export function dayParams(day: number): DayParams {
  * Mid-game difficulty, no lives, score attack.
  */
 export function dailyParams(): DayParams {
+  // Day 8's counter (salami, provolone, onion), but day 5's gentler order shapes.
   return {
-    ...dayParams(5),
+    ...dayParams(8),
     customers: 8,
     maxHeld: 2,
+    minToppings: 0,
+    maxToppings: 2,
+    noCheeseChance: 0,
     shuffledReturns: true,
     secondsPerItem: 1.3,
   };
@@ -184,7 +188,8 @@ export function buildSchedule(rng: Rng, params: DayParams): ScheduleEvent[] {
     const canOrder = next < params.customers && held.length < params.maxHeld;
     // Hold at least two orders (when allowed) before anyone returns, then mix.
     const fillFirst = canOrder && held.length < Math.min(params.maxHeld, 2);
-    const takeOrder = canOrder && (fillFirst || rng() < 0.55);
+    // With room for three or more, lean toward stacking up orders so the overlap actually happens.
+    const takeOrder = canOrder && (fillFirst || rng() < (params.maxHeld >= 3 ? 0.62 : 0.55));
     if (takeOrder) {
       events.push({ kind: 'order', customer: next });
       held.push(next++);

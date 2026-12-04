@@ -64,10 +64,18 @@
         </div>
         <div class="notepad" id="notepad">
           <div class="notepad-head">
-            <span>Notepad <small>scribble anything that helps you remember</small></span>
-            <span class="pad-buttons"><button id="pad-clear" class="pad-clear" type="button">Wipe</button><button id="pad-close" class="pad-clear pad-close" type="button" aria-label="Hide notepad">Hide</button></span>
+            <span>Notepad <small>one order per section · × wipes just that one</small></span>
+            <span class="pad-buttons"
+              ><button id="pad-tool" class="pad-clear pad-tool" type="button" aria-pressed="false" title="Switch between marker and eraser (E)">✏️ Pen</button
+              ><button id="pad-undo" class="pad-clear" type="button" title="Undo (Ctrl+Z): takes back a stroke, an eraser swipe or a wipe">↶ Undo</button
+              ><button id="pad-clear" class="pad-clear" type="button" title="Wipe the whole page">Wipe all</button
+              ><button id="pad-close" class="pad-clear pad-close" type="button" aria-label="Hide notepad">Hide</button></span
+            >
           </div>
-          <canvas id="pad" aria-label="Notepad: draw here with your mouse or finger"></canvas>
+          <div class="pad-wrap">
+            <canvas id="pad" aria-label="Notepad: draw here with your mouse or finger"></canvas>
+            <div class="pad-sections" id="pad-sections"></div>
+          </div>
         </div>
       </section>
 

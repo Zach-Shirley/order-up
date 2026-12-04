@@ -10,7 +10,7 @@ interface Peeked {
   order: { bread: string; meats: string[]; cheeses: string[]; toppings: string[]; sauces: string[] };
   kind: string;
 }
-type Mode = 'perfect' | 'meat' | 'melt' | 'slip' | 'peek' | 'stop' | 'wait';
+type Mode = 'perfect' | 'meat' | 'melt' | 'slip' | 'check' | 'stop' | 'wait';
 
 const t = {
   /** How each upcoming sandwich should go; defaults to perfect when empty. */
@@ -63,9 +63,16 @@ const t = {
         if (mode === 'meat') ids = [o.bread, wrongMeat, ...o.cheeses];
         if (mode === 'melt') ids = [o.bread === 'rye' ? 'white' : 'rye', wrongMeat];
         if (mode === 'slip') ids = o.toppings.length ? ids.filter((id) => id !== o.toppings[0]) : [...ids, 'lettuce'];
-        if (mode === 'peek') {
+        if (mode === 'check') {
+          // Build it with the wrong bread, double-check the bread row, then fix it from the answer.
+          const wrongBread = o.bread === 'rye' ? 'white' : 'rye';
+          for (const id of [wrongBread, ...ids.slice(1)]) q(`.chip[data-id="${id}"]`)?.click();
           q('#peek')?.click();
-          await w(400);
+          await w(200);
+          q<HTMLElement>('.bin-row[data-cat="bread"] .chip')?.click();
+          await w(500);
+          this.log.push(`check: "${q('#bubble-text')!.innerText}"`);
+          ids = [o.bread];
         }
         for (const id of ids) q(`.chip[data-id="${id}"]`)?.click();
         await w(350);

@@ -29,7 +29,42 @@ function toggleMute(): void {
 }
 
 // ---------- Notepad ----------
-const pad = new Notepad($<HTMLCanvasElement>('pad'), markAided);
+const padSections = $('pad-sections');
+const padTool = $<HTMLButtonElement>('pad-tool');
+const pad = new Notepad($<HTMLCanvasElement>('pad'), markAided, renderPadSections);
+// One small wipe button per section, shown once that section has ink in it.
+function renderPadSections(): void {
+  const { axis, count } = pad.layout;
+  const used = pad.usedSections();
+  if (padSections.childElementCount !== count || padSections.dataset.axis !== axis) {
+    padSections.dataset.axis = axis;
+    padSections.innerHTML = Array.from(
+      { length: count },
+      (_, i) => `<button type="button" class="pad-x" data-section="${i}" aria-label="Wipe section ${i + 1}" title="Wipe this section">×</button>`,
+    ).join('');
+  }
+  padSections.querySelectorAll<HTMLButtonElement>('.pad-x').forEach((b, i) => {
+    const pos = `${(100 * i) / count}%`;
+    b.style.top = axis === 'rows' ? `calc(${pos} + 4px)` : '4px';
+    b.style.left = axis === 'cols' ? `calc(${(100 * (i + 1)) / count}% - 30px)` : '';
+    b.style.right = axis === 'rows' ? '6px' : '';
+    b.classList.toggle('has', used[i]);
+    b.tabIndex = used[i] ? 0 : -1;
+  });
+}
+renderPadSections();
+padSections.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>('.pad-x');
+  if (b && pad.clearSection(Number(b.dataset.section))) sound.whoosh();
+});
+function setPadTool(tool: 'pen' | 'eraser'): void {
+  pad.setTool(tool);
+  padTool.textContent = tool === 'eraser' ? '🧽 Eraser' : '✏️ Pen';
+  padTool.setAttribute('aria-pressed', String(tool === 'eraser'));
+  padTool.classList.toggle('on', tool === 'eraser');
+}
+padTool.addEventListener('click', () => setPadTool(pad.tool === 'pen' ? 'eraser' : 'pen'));
+$('pad-undo').addEventListener('click', () => pad.undo());
 const notepad = $('notepad');
 const notesToggle = $<HTMLButtonElement>('notes-toggle');
 // Wide screens: the notepad lives under the ingredients. Phones and tablets: it is a
@@ -91,7 +126,12 @@ document.addEventListener('keydown', (e) => {
   // Sliders and checkboxes aren't text entry: keep Esc and Enter working after touching one.
   const typing = target.tagName === 'TEXTAREA' || (target.tagName === 'INPUT' && !['range', 'checkbox'].includes((target as HTMLInputElement).type));
   if (typing) return;
-  if (e.key === 'm' || e.key === 'M') {
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+    e.preventDefault();
+    pad.undo();
+  } else if ((e.key === 'e' || e.key === 'E') && !e.ctrlKey && !e.metaKey && !cardOpen()) {
+    setPadTool(pad.tool === 'pen' ? 'eraser' : 'pen');
+  } else if (e.key === 'm' || e.key === 'M') {
     toggleMute();
   } else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
     if (el.modal.classList.contains('show')) el.modal.querySelector<HTMLButtonElement>('[data-action="resume"], [data-action="back"]')?.click();

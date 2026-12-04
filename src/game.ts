@@ -24,7 +24,8 @@ import {
   type Order,
   type Token,
 } from './orders';
-import { maxLives, noPerks, peeksPerDay, readingMultiplier, shieldsPerDay, type Owned } from './perks';
+import { checkReply } from './check';
+import { checksPerDay, maxLives, noPerks, readingMultiplier, shieldsPerDay, streakCap, type Owned } from './perks';
 import { newlyEarned } from './progress';
 import { NAMES, starsFor, writeReview, type Review } from './reviews';
 import { mulberry32, pick, type Rng } from './rng';
@@ -55,7 +56,8 @@ export interface Customer {
   /** A regular who just says "the usual". */
   usualOnly: boolean;
   reminded: boolean;
-  peeked: boolean;
+  /** Double-checks asked of this customer. */
+  checks: number;
   verdict?: Verdict;
   points: number;
   tip: number;
@@ -95,9 +97,7 @@ export interface DayResult {
 }
 
 export function newRun(mode: 'career' | 'daily', seed: number, startDay = 1, dailyKey?: string): Run {
-  // Every career starts with one Order Ticket, so there is always one peek a day to lean on.
   const owned = noPerks();
-  if (mode === 'career') owned.ticket = 1;
   return {
     mode,
     day: startDay,
@@ -124,9 +124,11 @@ const S = {
   building: false,
   inPlay: false,
   current: null as Customer | null,
-  peeksLeft: 0,
+  checksLeft: 0,
+  /** Waiting for the player to pick which row of the counter to double-check. */
+  choosingCheck: false,
   shieldLeft: 0,
-  /** The notepad or a ticket was used today (for the Pure Memory trophy). */
+  /** The notepad or a double-check was used today (for the Pure Memory trophy). */
   aided: false,
   serveSkip: null as Skip | null,
   orderSkip: null as Skip | null,
@@ -182,10 +184,11 @@ export function renderHud(run: Run): void {
   const max = maxLives(run.owned);
   el.lives.innerHTML = Array.from({ length: max }, (_, i) => `<i class="${i < run.lives ? 'full' : 'empty'}">${HEART}</i>`).join('');
   el.lives.setAttribute('aria-label', `${run.lives} of ${max} lives`);
-  const mult = 1 + 0.25 * Math.min(run.streak, 4);
+  const cap = streakCap(run.owned);
+  const mult = 1 + 0.25 * Math.min(run.streak, cap);
   el.streak.textContent = `x${mult}`;
   el.streakWrap.classList.toggle('hot', run.streak > 0);
-  el.streakWrap.classList.toggle('max', run.streak >= 4);
+  el.streakWrap.classList.toggle('max', run.streak >= cap);
   setJar(run);
 }
 
@@ -254,22 +257,40 @@ function setBuilding(on: boolean): void {
   el.serve.disabled = !on;
   el.clear.disabled = !on;
   el.bins.querySelectorAll<HTMLButtonElement>('.chip').forEach((c) => (c.disabled = !on));
+  if (!on) setChoosingCheck(false);
   renderPeek();
 }
 
 function renderPeek(): void {
   const run = S.run;
-  const owns = Boolean(run && run.mode === 'career' && peeksPerDay(run.owned) > 0);
+  const owns = Boolean(run && run.mode === 'career');
   el.peek.hidden = !owns;
   if (!owns) return;
-  el.peek.innerHTML = `${icon('ticket')}<span>Peek</span><b>${S.peeksLeft}</b>`;
-  el.peek.disabled = !S.building || S.peeksLeft <= 0 || Boolean(S.current?.peeked);
-  el.peek.title = 'Peek at this order (half points for this sandwich)';
+  el.peek.innerHTML = S.choosingCheck ? `${icon('check')}<span class="long">Cancel</span><span class="short">Cancel</span>` : `${icon('check')}<span class="long">Double-check</span><span class="short">Check</span><b>${S.checksLeft}</b>`;
+  el.peek.disabled = !S.building || (S.checksLeft <= 0 && !S.choosingCheck);
+  el.peek.classList.toggle('choosing', S.choosingCheck);
+  el.peek.title = 'Ask the customer to confirm one part of the order (no penalty)';
+}
+
+function setChoosingCheck(on: boolean): void {
+  const next = on && S.building && S.checksLeft > 0;
+  if (next === S.choosingCheck) return;
+  S.choosingCheck = next;
+  el.station.classList.toggle('choosing', next);
+  if (next) hint('Which part should they confirm? Tap a row.');
+  else if (el.hint.textContent?.startsWith('Which part')) hint(null);
+  renderPeek();
 }
 
 export function bindStation(): void {
   el.bins.addEventListener('click', (e) => {
-    const chip = (e.target as HTMLElement).closest<HTMLButtonElement>('.chip');
+    const target = e.target as HTMLElement;
+    if (S.choosingCheck) {
+      const row = target.closest<HTMLElement>('.bin-row');
+      if (row) void doubleCheck(row.dataset.cat as Category).catch(() => undefined);
+      return;
+    }
+    const chip = target.closest<HTMLButtonElement>('.chip');
     if (chip) toggleIngredient(chip.dataset.id!);
   });
   el.clear.addEventListener('click', clearSandwich);
@@ -278,7 +299,7 @@ export function bindStation(): void {
   el.remind.addEventListener('click', () => {
     if (S.remindSkip) S.remindSkip.skipped = true;
   });
-  el.peek.addEventListener('click', () => void peek().catch(() => undefined));
+  el.peek.addEventListener('click', () => setChoosingCheck(!S.choosingCheck));
 }
 
 export function clearSandwich(): void {
@@ -298,30 +319,46 @@ export function pressGotIt(): boolean {
   return true;
 }
 
-async function peek(): Promise<void> {
+async function doubleCheck(cat: Category): Promise<void> {
   const c = S.current;
   const run = S.run;
-  if (!c || !run || !S.building || S.peeksLeft <= 0 || c.peeked) return;
-  S.peeksLeft -= 1;
-  c.peeked = true;
+  setChoosingCheck(false);
+  if (!c || !run || !S.building || S.checksLeft <= 0) return;
+  S.checksLeft -= 1;
+  c.checks += 1;
   S.aided = true;
   saved.stats.peeks += 1;
   renderPeek();
-  sound.paper();
-  const before = { tag: el.bubbleTag.innerHTML, text: el.bubbleText.innerHTML, tone: el.bubble.dataset.tone ?? '' };
-  el.bubbleTag.innerHTML = `<span class="role ticket">${icon('ticket')} Order ticket</span>`;
-  el.bubbleText.innerHTML = tokensHtml(orderTokens(c.order, menuDay));
-  el.bubble.dataset.tone = 'peek';
+  const reply = checkReply(c.order, S.built, cat, menuDay, Math.random);
+  const row = el.bins.querySelector<HTMLElement>(`.bin-row[data-cat="${cat}"]`);
+  if (row) {
+    row.dataset.checked = reply.ok ? 'ok' : 'no';
+    retrigger(row, 'checked');
+  }
+  const before = { tag: el.bubbleTag.innerHTML, text: el.bubbleText.innerHTML, sub: el.bubbleSub.textContent ?? '', subHidden: el.bubbleSub.hidden, tone: el.bubble.dataset.tone ?? '' };
+  if (reply.ok) sound.blip(c.voice);
+  else sound.paper();
+  showFace(c, reply.ok ? 'perfect' : 'meh');
+  el.bubbleTag.innerHTML = `<b>${esc(c.name)}</b><span class="role check">${icon('check')} Double-check</span>`;
+  el.bubbleTag.hidden = false;
+  el.bubbleText.textContent = reply.text;
+  el.bubbleSub.hidden = true;
+  el.bubble.dataset.tone = reply.ok ? 'check' : 'checkfix';
+  spoken.textContent = reply.text;
   retrigger(el.bubble, 'pop');
   try {
-    await sleep(2600);
+    await sleep(reply.ok ? 1800 : 2600);
   } finally {
     // Only restore if the customer is still waiting on this sandwich.
     if (S.current === c && S.building) {
+      showFace(c, 'neutral');
       el.bubbleTag.innerHTML = before.tag;
       el.bubbleText.innerHTML = before.text;
+      el.bubbleSub.textContent = before.sub;
+      el.bubbleSub.hidden = before.subHidden;
       el.bubble.dataset.tone = before.tone;
     }
+    if (row) delete row.dataset.checked;
   }
 }
 
@@ -602,11 +639,12 @@ async function serveOrder(run: Run, c: Customer, waiting: Customer[], justLeft: 
   const career = run.mode === 'career';
   const usual = c.usualOnly && !c.reminded;
   const result = scoreServe(verdict, seconds, run.streak, {
-    peeked: c.peeked,
     critic: c.kind === 'critic',
     regular: c.kind === 'regular',
     usualRemembered: usual,
     forgiving: run.owned.pickles > 0,
+    generousSlips: run.owned.pickles > 1,
+    streakCap: streakCap(run.owned),
     shield: career && S.shieldLeft > 0,
     tipLevel: run.owned.jar,
   });
@@ -738,7 +776,7 @@ export async function playDay(run: Run): Promise<DayResult> {
   let shieldsUsed = 0;
   let perfects = 0;
 
-  S.peeksLeft = daily ? 0 : peeksPerDay(run.owned);
+  S.checksLeft = daily ? 0 : checksPerDay(run.owned);
   S.shieldLeft = daily ? 0 : shieldsPerDay(run.owned);
   S.aided = false;
   S.inPlay = true;
@@ -758,7 +796,7 @@ export async function playDay(run: Run): Promise<DayResult> {
         let c: Customer;
         if (role.kind === 'regular' && regularsToday[role.regular!]) {
           const r = regularsToday[role.regular!];
-          c = { id: event.customer, name: r.name, voice: r.voice, face: r.face, order: r.order, kind: 'regular', regular: r, usualOnly: r.visits >= 2, reminded: false, peeked: false, points: 0, tip: 0 };
+          c = { id: event.customer, name: r.name, voice: r.voice, face: r.face, order: r.order, kind: 'regular', regular: r, usualOnly: r.visits >= 2, reminded: false, checks: 0, points: 0, tip: 0 };
         } else {
           const kind: Kind = role.kind === 'regular' ? 'normal' : role.kind;
           const order = generateDistinctOrder(rng, params, waiting.map((w) => w.order));
@@ -773,7 +811,7 @@ export async function playDay(run: Run): Promise<DayResult> {
             change,
             usualOnly: false,
             reminded: false,
-            peeked: false,
+            checks: 0,
             points: 0,
             tip: 0,
           };

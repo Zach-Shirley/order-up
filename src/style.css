@@ -2067,8 +2067,11 @@ kbd {
     top: 44%;
     max-width: 47%;
   }
-  .btn.peek span {
+  .actions .btn.peek .long {
     display: none;
+  }
+  .actions .btn.peek .short {
+    display: inline;
   }
   .steps,
   .trophies {
@@ -2395,4 +2398,190 @@ kbd {
 .paused .bubble,
 .paused .hint {
   visibility: hidden;
+}
+
+/* ---------- v2.1: notepad sections, eraser, double-check, register ---------- */
+.pad-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+#pad.erasing {
+  cursor: cell;
+}
+.pad-buttons .pad-clear {
+  white-space: nowrap;
+}
+.pad-tool.on {
+  background: var(--mustard);
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.pad-sections {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pad-x {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid #a03c5a;
+  background: #fff8e6;
+  color: #a03c5a;
+  font: 800 16px/18px system-ui;
+  box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.15s, transform 0.15s;
+  pointer-events: none;
+  cursor: pointer;
+}
+.pad-x.has {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.pad-x:hover {
+  background: #a03c5a;
+  color: #fff8e6;
+}
+.notepad.sheet #pad {
+  height: min(200px, 25dvh);
+}
+
+/* Double-check: pick a row, then the customer confirms or corrects it. */
+.btn.peek.choosing {
+  background: var(--mustard);
+  color: var(--ink);
+}
+.station.choosing .bin-row {
+  cursor: help;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 3px rgba(242, 177, 52, 0.9);
+  background: rgba(242, 177, 52, 0.08);
+  animation: choose-pulse 1.1s ease-in-out infinite;
+}
+.station.choosing .bin-row .chip {
+  cursor: help;
+}
+@keyframes choose-pulse {
+  50% {
+    box-shadow: inset 0 0 0 3px rgba(242, 177, 52, 0.35);
+  }
+}
+.bin-row[data-checked='ok'] {
+  box-shadow: inset 0 0 0 3px #49b35c;
+  background: rgba(73, 179, 92, 0.12);
+  border-radius: 10px;
+}
+.bin-row[data-checked='no'] {
+  box-shadow: inset 0 0 0 3px #e8553d;
+  background: rgba(232, 85, 61, 0.12);
+  border-radius: 10px;
+}
+.bubble[data-tone='check'] {
+  background: #e6f7e2;
+}
+.bubble[data-tone='checkfix'] {
+  background: #fff1d6;
+}
+.role.check {
+  background: #8fd3ff;
+  color: var(--ink);
+}
+
+/* The register in the shop: tips into points. */
+.register {
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(242, 177, 52, 0.14);
+  border: 2px dashed rgba(242, 177, 52, 0.6);
+  text-align: left;
+}
+.register > .ico {
+  width: 36px;
+  height: 36px;
+}
+.register span {
+  display: block;
+  font-size: 13px;
+  opacity: 0.9;
+}
+.register.bought {
+  animation: bump 0.4s;
+}
+.bank-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bank-buttons small {
+  display: block;
+  font-size: 11px;
+  opacity: 0.8;
+}
+@media (max-width: 560px) {
+  .register {
+    grid-template-columns: 32px 1fr;
+  }
+  .bank-buttons {
+    grid-column: 1 / -1;
+    flex-direction: row;
+  }
+  .bank-buttons .btn {
+    flex: 1;
+  }
+}
+
+.btn.peek .short {
+  display: none;
+}
+/* The phone sheet's header has to fit four buttons in about 340 px. */
+.notepad.sheet .pad-buttons {
+  gap: 4px;
+}
+.notepad.sheet .pad-clear {
+  padding: 3px 8px;
+  font-size: 11.5px;
+}
+.notepad.sheet .notepad-head > span:first-child {
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+.wallet {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.wallet span {
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .wallet {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .wallet b {
+    font-size: 17px;
+  }
+  .wallet .ico {
+    width: 24px;
+    height: 24px;
+  }
+}
+@media (max-width: 560px) {
+  .actions .btn.peek {
+    font-size: 16px;
+    padding-inline: 10px;
+    gap: 4px;
+  }
 }

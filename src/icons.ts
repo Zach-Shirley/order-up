@@ -22,6 +22,8 @@ const ICONS: Record<string, string> = {
   anger: s(`<path d="M16 3l3 7 7-3-3 7 7 3-7 3 3 7-7-3-3 7-3-7-7 3 3-7-7-3 7-3-3-7 7 3Z" fill="#e0323a"/>`),
   thumb: s(`<path d="M9 5H5V17H9ZM9 16L14 27C17 27 18 25 17 22L16.500 19H24C27 19 27 16 26 14L24 7C23.500 5 22 5 21 5H9Z" fill="#8fd3ff"/>`),
   // Perks
+  check: s(`<rect x="6" y="5" width="20" height="24" rx="3" fill="#fff7e8"/><rect x="11" y="3" width="10" height="5" rx="1.500" fill="#8fd3ff"/><path d="M10 18l4 4 8-9" stroke="#3a9a4f" stroke-width="3"/>`),
+  register: s(`<path d="M5 17H27L29 28H3Z" fill="#e8553d"/><rect x="8" y="9" width="16" height="8" rx="1.500" fill="#fff7e8"/><path d="M12 13H20"/><rect x="11" y="4" width="10" height="5" rx="1" fill="#8fd16a"/><path d="M8 22H11M14 22H17M20 22H24"/>`),
   ticket: s(`<path d="M4 9H28V14C26 14 25 15 25 16.500S26 19 28 19V24H4V19C6 19 7 18 7 16.500S6 14 4 14Z" fill="#fff7e8"/><path d="M11 13H21M11 17H18M11 21H20"/>`),
   sign: s(`<rect x="4" y="5" width="24" height="15" rx="3" fill="#fff7e8"/><path d="M9 10H23M9 15H19"/><path d="M16 20V28M11 28H21"/>`),
   jar: s(`<path d="M8 11H24V24C24 27 22 29 19 29H13C10 29 8 27 8 24Z" fill="#dff3f0"/><rect x="6" y="6" width="20" height="5" rx="2" fill="#fff7e8"/><ellipse cx="16" cy="25" rx="5" ry="2" fill="#f2b134"/><ellipse cx="14" cy="21" rx="5" ry="2" fill="#f2b134"/><ellipse cx="17" cy="17" rx="5" ry="2" fill="#f2b134"/>`),

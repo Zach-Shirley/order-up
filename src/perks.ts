@@ -1,15 +1,17 @@
 /**
- * The between-shifts shop. Tips buy small permanent helpers for the rest of the run.
+ * The between-shifts shop. Tips buy permanent helpers for the rest of the run,
+ * or go straight into the register as points.
  * Everything here is plain data and pure functions so it can be unit-tested.
  */
 import { BASE_MAX_LIVES } from './scoring';
 
-export type PerkId = 'ticket' | 'cookie' | 'shoes' | 'sign' | 'jar' | 'pickles' | 'tea';
+export type PerkId = 'check' | 'sign' | 'jar' | 'bell' | 'pickles' | 'tea' | 'shoes' | 'cookie';
 
 export interface Perk {
   id: PerkId;
   name: string;
-  blurb: string;
+  /** One line per level: what buying the next level does. The last entry repeats for consumables. */
+  blurbs: string[];
   /** Price of each level in dollars. Consumables have one price that climbs per purchase. */
   prices: number[];
   /** Consumables can be bought again and again. */
@@ -18,45 +20,56 @@ export interface Perk {
 
 export const PERKS: readonly Perk[] = [
   {
-    id: 'ticket',
-    name: 'Order Tickets',
-    blurb: 'Peek at a returning customer’s order once per day, per level. You start with one. A peeked sandwich earns half.',
-    prices: [12, 18, 28],
+    id: 'check',
+    name: 'Double-Check',
+    blurbs: [
+      'Ask a customer to confirm one part of their order. No penalty. 2 a day (you start with 1).',
+      '3 double-checks a day.',
+      '4 double-checks a day.',
+      '5 double-checks a day.',
+    ],
+    prices: [15, 30, 50, 80],
   },
   {
     id: 'sign',
     name: '“Speak Slowly” Sign',
-    blurb: 'Orders stay on screen 20% longer per level.',
-    prices: [12, 22],
+    blurbs: ['Orders stay on screen 20% longer.', 'Orders stay on screen 40% longer.', 'Orders stay on screen 60% longer.'],
+    prices: [15, 35, 60],
   },
   {
     id: 'jar',
     name: 'Bigger Tip Jar',
-    blurb: 'Tips are 25% bigger per level.',
-    prices: [10, 20],
+    blurbs: ['Tips +25%.', 'Tips +50%.', 'Tips +75%.', 'Tips doubled.'],
+    prices: [10, 25, 45, 70],
+  },
+  {
+    id: 'bell',
+    name: 'Brass Service Bell',
+    blurbs: ['Your streak multiplier can climb to x2.5 instead of x2.', 'Your streak multiplier can climb to x3.'],
+    prices: [35, 75],
   },
   {
     id: 'pickles',
     name: 'Free Pickle Policy',
-    blurb: 'A one-slip sandwich no longer breaks your streak.',
-    prices: [18],
+    blurbs: ['A one-slip sandwich no longer breaks your streak.', 'One-slip sandwiches also pay a full tip and 70 points.'],
+    prices: [20, 40],
   },
   {
     id: 'tea',
     name: 'Calming Tea',
-    blurb: 'Once per day, an outraged customer costs you the tea instead of a life.',
-    prices: [26],
+    blurbs: ['Once a day, an outraged customer costs you the tea instead of a life.', 'Twice a day.'],
+    prices: [30, 65],
   },
   {
     id: 'shoes',
     name: 'Comfy Shoes',
-    blurb: 'One more life, permanently.',
-    prices: [30],
+    blurbs: ['One more life, permanently.', 'Another life, permanently.'],
+    prices: [35, 75],
   },
   {
     id: 'cookie',
     name: 'Staff Cookie',
-    blurb: 'Eat it now: get one life back.',
+    blurbs: ['Eat it now: get one life back.'],
     prices: [10],
     consumable: true,
   },
@@ -65,11 +78,17 @@ export const PERKS: readonly Perk[] = [
 export type Owned = Record<PerkId, number>;
 
 export function noPerks(): Owned {
-  return { ticket: 0, cookie: 0, shoes: 0, sign: 0, jar: 0, pickles: 0, tea: 0 };
+  return { check: 0, sign: 0, jar: 0, bell: 0, pickles: 0, tea: 0, shoes: 0, cookie: 0 };
 }
 
 export function perk(id: PerkId): Perk {
   return PERKS.find((p) => p.id === id)!;
+}
+
+/** What the next purchase of this perk does (or the top level's text once maxed). */
+export function nextBlurb(id: PerkId, owned: Owned): string {
+  const p = perk(id);
+  return p.blurbs[Math.min(owned[id], p.blurbs.length - 1)];
 }
 
 /** Price of the next purchase, or null when the perk is maxed out. */
@@ -112,5 +131,15 @@ export function buy(id: PerkId, s: ShopState): ShopState {
 }
 
 export const readingMultiplier = (owned: Owned) => 1 + 0.2 * owned.sign;
-export const peeksPerDay = (owned: Owned) => owned.ticket;
-export const shieldsPerDay = (owned: Owned) => (owned.tea > 0 ? 1 : 0);
+/** Everyone gets one free double-check a day; each level adds one. */
+export const checksPerDay = (owned: Owned) => 1 + owned.check;
+export const shieldsPerDay = (owned: Owned) => owned.tea;
+/** How many perfect sandwiches in a row the streak multiplier keeps counting (x0.25 each). */
+export const streakCap = (owned: Owned) => 4 + 2 * owned.bell;
+
+/**
+ * Banking tips: each dollar put in the register is worth points, and the rate rises every day,
+ * so saving up is a real choice against buying helpers.
+ */
+export const bankRate = (day: number) => 20 + 5 * Math.max(1, Math.floor(day));
+export const bankValue = (dollars: number, day: number) => Math.max(0, Math.floor(dollars)) * bankRate(day);

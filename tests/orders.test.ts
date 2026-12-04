@@ -23,6 +23,8 @@ describe('dayParams', () => {
     const d20 = dayParams(20);
     expect(d1.maxHeld).toBe(1);
     expect(dayParams(2).maxHeld).toBe(2);
+    expect(dayParams(4).maxHeld).toBe(2);
+    expect(dayParams(5).maxHeld).toBe(3);
     expect(dayParams(8).maxHeld).toBe(3);
     expect(d20.maxHeld).toBe(4);
     expect(d20.customers).toBe(10);

@@ -19,18 +19,18 @@ export const INGREDIENTS: readonly Ingredient[] = [
   { id: 'turkey', name: 'turkey', category: 'meat', day: 1, color: '#e9c2a0', accent: '#c48e66' },
   { id: 'ham', name: 'ham', category: 'meat', day: 1, color: '#f29aa6', accent: '#d0657a' },
   { id: 'roastbeef', name: 'roast beef', category: 'meat', day: 1, color: '#9b3d3a', accent: '#6a2422' },
-  { id: 'salami', name: 'salami', category: 'meat', day: 5, color: '#c0434d', accent: '#f1c3c3' },
+  { id: 'salami', name: 'salami', category: 'meat', day: 8, color: '#c0434d', accent: '#f1c3c3' },
   { id: 'chicken', name: 'chicken', category: 'meat', day: 9, color: '#f0d9a8', accent: '#c9a466' },
 
   { id: 'swiss', name: 'swiss', category: 'cheese', day: 1, color: '#fbf0b6', accent: '#e2cf6e' },
   { id: 'cheddar', name: 'cheddar', category: 'cheese', day: 1, color: '#f6a531', accent: '#d07d10' },
-  { id: 'provolone', name: 'provolone', category: 'cheese', day: 5, color: '#fff6dc', accent: '#e7d39c' },
+  { id: 'provolone', name: 'provolone', category: 'cheese', day: 8, color: '#fff6dc', accent: '#e7d39c' },
   { id: 'pepperjack', name: 'pepper jack', category: 'cheese', day: 9, color: '#fbeab0', accent: '#d9502f' },
 
   { id: 'lettuce', name: 'lettuce', category: 'topping', day: 1, color: '#8fd16a', accent: '#4e9a33' },
   { id: 'tomato', name: 'tomato', category: 'topping', day: 1, color: '#ef5a43', accent: '#b12f22' },
   { id: 'pickle', name: 'pickle', category: 'topping', day: 1, color: '#7aa83a', accent: '#c7e08d' },
-  { id: 'onion', name: 'onion', category: 'topping', day: 5, color: '#e9d3f0', accent: '#a77cc0' },
+  { id: 'onion', name: 'onion', category: 'topping', day: 8, color: '#e9d3f0', accent: '#a77cc0' },
   { id: 'peppers', name: 'peppers', category: 'topping', day: 9, color: '#ffcf3a', accent: '#3fa34d' },
   { id: 'avocado', name: 'avocado', category: 'topping', day: 10, color: '#a6cf5a', accent: '#5f8a24' },
 

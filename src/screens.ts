@@ -7,7 +7,7 @@ import { faceSvg, randomFace, thumbSvg, type Expression } from './face';
 import type { Customer, DayResult, Run } from './game';
 import { icon } from './icons';
 import { dayParams } from './orders';
-import { buy, canBuy, maxLives, nextPrice, PERKS, type PerkId } from './perks';
+import { bankRate, bankValue, buy, canBuy, maxLives, nextBlurb, nextPrice, PERKS, type PerkId } from './perks';
 import { TROPHIES } from './progress';
 import { averageStars } from './reviews';
 import { mulberry32 } from './rng';
@@ -15,7 +15,7 @@ import { sandwichSvg } from './sandwich';
 import { wipe } from './storage';
 import { esc, hideCard, money, persist, saved, showCard, sound, stars } from './ui';
 
-const VERSION = '2.0';
+const VERSION = '2.1';
 const fmt = (n: number) => n.toLocaleString('en-US');
 const artRng = mulberry32((Date.now() ^ 0x5eed) >>> 0);
 
@@ -115,10 +115,11 @@ export async function howToPlay(layer: 'overlay' | 'modal'): Promise<void> {
     <div class="legend">
       <div>${icon('heart')}<span><b>Regulars</b> come back with the same order and tip double. Eventually they just say “the usual”.</span></div>
       <div>${icon('quill')}<span><b>Food critics</b> are worth double points and triple tips. Don\u2019t blow it.</span></div>
-      <div>${icon('coin')}<span><b>Tips</b> buy helpers in the shop after each day, like Order Tickets that let you peek.</span></div>
-      <div>${icon('flame')}<span><b>Streaks</b> multiply your points, up to x2. Serve fast for a speed bonus.</span></div>
+      <div>${icon('check')}<span><b>Double-check</b> once a day for free: the customer confirms one row of their order. No penalty.</span></div>
+      <div>${icon('coin')}<span><b>Tips</b> buy helpers in the shop after each day, or go in the register as points. The rate rises every day.</span></div>
+      <div>${icon('flame')}<span><b>Streaks</b> multiply your points, up to x2 (more with the bell). Serve fast for a speed bonus.</span></div>
     </div>
-    <p class="meta">Keys: <kbd>Enter</kbd> serve / got it · <kbd>Backspace</kbd> clear · <kbd>Esc</kbd> pause · <kbd>M</kbd> mute. The notepad is yours to scribble on.</p>
+    <p class="meta">Keys: <kbd>Enter</kbd> serve / got it · <kbd>Backspace</kbd> clear · <kbd>Esc</kbd> pause · <kbd>M</kbd> mute · <kbd>E</kbd> eraser · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo. The notepad has a section per order; its × wipes just that one.</p>
     <button class="btn primary" data-action="back" type="button">Got it</button>`,
     { layer, cls: 'wide' },
   );
@@ -344,6 +345,8 @@ export async function daySummary(run: Run, r: DayResult): Promise<void> {
 // ---------- Shop ----------
 export async function shop(run: Run): Promise<void> {
   let justBought: PerkId | null = null;
+  let banked = false;
+  const rate = bankRate(run.day);
   for (;;) {
     const state = { wallet: run.wallet, lives: run.lives, owned: run.owned };
     const rows = PERKS.map((k) => {
@@ -352,17 +355,38 @@ export async function shop(run: Run): Promise<void> {
       const price = nextPrice(k.id, run.owned);
       const pips = k.consumable ? '' : `<span class="levels">${k.prices.map((_, i) => `<i class="${i < level ? 'on' : ''}"></i>`).join('')}</span>`;
       const label = check.ok ? money(check.price) : check.reason === 'maxed' ? 'Owned' : check.reason === 'full' ? 'Lives full' : money(price!);
-      return `<li class="perk ${check.ok ? '' : check.reason}${justBought === k.id ? ' bought' : ''}">${icon(k.id)}<div><b>${esc(k.name)} ${pips}</b><span>${esc(k.blurb)}</span></div><button class="btn ${check.ok ? 'primary' : 'ghost'} small" data-action="buy:${k.id}" type="button" ${check.ok ? '' : 'disabled'}>${label}</button></li>`;
+      return `<li class="perk ${check.ok ? '' : check.reason}${justBought === k.id ? ' bought' : ''}">${icon(k.id)}<div><b>${esc(k.name)} ${pips}</b><span>${esc(nextBlurb(k.id, run.owned))}</span></div><button class="btn ${check.ok ? 'primary' : 'ghost'} small" data-action="buy:${k.id}" type="button" ${check.ok ? '' : 'disabled'}>${label}</button></li>`;
     }).join('');
     const action = await showCard(
       `
       <p class="eyebrow">After hours</p>
       <h2>The supply shop</h2>
-      <div class="wallet"><span>${icon('coin')} <b>${money(run.wallet)}</b> in tips</span><span>${icon('heart')} <b>${run.lives}/${maxLives(run.owned)}</b> lives</span></div>
+      <div class="wallet"><span>${icon('coin')} <b>${money(run.wallet)}</b> in tips</span><span>${icon('heart')} <b>${run.lives}/${maxLives(run.owned)}</b> lives</span><span>${icon('star')} <b>${fmt(run.score)}</b> points</span></div>
+      <div class="register${banked ? ' bought' : ''}">${icon('register')}<div><b>The register</b><span>Bank tips as points: <b>${rate} points per $1</b> today. The rate goes up every day.</span></div>
+        <div class="bank-buttons">
+          <button class="btn ghost small" data-action="bank:10" type="button" ${run.wallet >= 10 ? '' : 'disabled'}>Bank $10 <small>+${fmt(bankValue(10, run.day))}</small></button>
+          <button class="btn ghost small" data-action="bank:all" type="button" ${run.wallet >= 1 ? '' : 'disabled'}>Bank all <small>+${fmt(bankValue(run.wallet, run.day))}</small></button>
+        </div>
+      </div>
       <ul class="perks">${rows}</ul>
       <button class="btn primary big" data-action="go" type="button">Open for day ${run.day + 1}</button>`,
       { cls: 'wide shop' },
     );
+    if (action.startsWith('bank:')) {
+      const dollars = action === 'bank:all' ? Math.floor(run.wallet) : Math.min(10, Math.floor(run.wallet));
+      if (dollars > 0) {
+        const points = bankValue(dollars, run.day);
+        run.wallet -= dollars;
+        run.score += points;
+        saved.stats.banked += dollars;
+        persist();
+        sound.register();
+        banked = true;
+        justBought = null;
+      }
+      continue;
+    }
+    banked = false;
     if (!action.startsWith('buy:')) break;
     const id = action.slice(4) as PerkId;
     const next = buy(id, state);

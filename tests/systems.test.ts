@@ -18,7 +18,8 @@ import {
   phraseOrder,
   type Order,
 } from '../src/orders';
-import { buy, canBuy, maxLives, nextPrice, noPerks, peeksPerDay, PERKS, readingMultiplier, shieldsPerDay } from '../src/perks';
+import { bankRate, bankValue, buy, canBuy, checksPerDay, maxLives, nextBlurb, nextPrice, noPerks, PERKS, readingMultiplier, shieldsPerDay, streakCap } from '../src/perks';
+import { checkReply } from '../src/check';
 import { emptyStats, newlyEarned, TROPHIES } from '../src/progress';
 import { averageStars, issueLine, NAMES, starsFor, writeReview } from '../src/reviews';
 import { mulberry32 } from '../src/rng';
@@ -34,11 +35,20 @@ const slip = compareOrder(wanted, { ...exact, sauces: [] });
 const outrage = compareOrder(wanted, { ...exact, meats: ['ham'] });
 
 describe('scoring options', () => {
-  it('a peeked sandwich earns half, with no speed bonus and half the tip', () => {
-    const plain = scoreServe(perfect, 2, 0);
-    const peeked = scoreServe(perfect, 2, 0, { peeked: true });
-    expect(plain).toMatchObject({ points: 150, tip: 4 });
-    expect(peeked).toMatchObject({ points: 50, speedBonus: 0, tip: 2, streak: 1 });
+  it('a plain fast perfect sandwich earns 150 and a $4 tip', () => {
+    expect(scoreServe(perfect, 2, 0)).toMatchObject({ points: 150, tip: 4 });
+  });
+
+  it('the brass bell lets the streak multiplier climb past x2', () => {
+    expect(scoreServe(perfect, 20, 10).multiplier).toBe(2);
+    expect(scoreServe(perfect, 20, 10, { streakCap: 6 }).multiplier).toBe(2.5);
+    expect(scoreServe(perfect, 20, 10, { streakCap: 8 }).multiplier).toBe(3);
+    expect(scoreServe(perfect, 20, 1, { streakCap: 8 }).multiplier).toBe(1.25);
+  });
+
+  it('Free Pickle Policy level 2 makes a slip pay a full tip and 70 points', () => {
+    expect(scoreServe(slip, 20, 0)).toMatchObject({ points: 40, tip: 1 });
+    expect(scoreServe(slip, 20, 0, { forgiving: true, generousSlips: true })).toMatchObject({ points: 70, tip: 3 });
   });
 
   it('critics double the points and triple the tip', () => {
@@ -81,14 +91,15 @@ describe('perks', () => {
     let s = { ...start, wallet: 999 };
     const paid: number[] = [];
     for (let i = 0; i < 5; i++) {
-      const price = nextPrice('ticket', s.owned);
+      const price = nextPrice('check', s.owned);
       if (price === null) break;
       paid.push(price);
-      s = buy('ticket', s);
+      s = buy('check', s);
     }
-    expect(paid).toEqual([12, 18, 28]);
-    expect(canBuy('ticket', s)).toMatchObject({ ok: false, reason: 'maxed' });
-    expect(peeksPerDay(s.owned)).toBe(3);
+    expect(paid).toEqual([15, 30, 50, 80]);
+    expect(canBuy('check', s)).toMatchObject({ ok: false, reason: 'maxed' });
+    expect(checksPerDay(s.owned)).toBe(5);
+    expect(checksPerDay(noPerks())).toBe(1);
   });
 
   it('refuses a purchase you cannot afford and leaves the state alone', () => {
@@ -118,7 +129,38 @@ describe('perks', () => {
   });
 
   it('every perk is affordable from a good early day or two', () => {
-    for (const p of PERKS) expect(p.prices[0]).toBeLessThanOrEqual(30);
+    for (const p of PERKS) expect(p.prices[0]).toBeLessThanOrEqual(35);
+  });
+
+  it('has enough to buy that the shop lasts well past day 8', () => {
+    // v2.0 maxed out at $196; players emptied it by day 7 or 8.
+    const total = PERKS.filter((p) => !p.consumable).reduce((sum, p) => sum + p.prices.reduce((a, b) => a + b, 0), 0);
+    expect(total).toBeGreaterThanOrEqual(700);
+  });
+
+  it('describes each perk by what its next level does', () => {
+    for (const p of PERKS) {
+      if (!p.consumable) expect(p.blurbs).toHaveLength(p.prices.length);
+    }
+    expect(nextBlurb('jar', noPerks())).toBe('Tips +25%.');
+    expect(nextBlurb('jar', { ...noPerks(), jar: 3 })).toBe('Tips doubled.');
+    expect(nextBlurb('jar', { ...noPerks(), jar: 4 })).toBe('Tips doubled.');
+  });
+
+  it('tea, shoes and the bell scale per level', () => {
+    expect(shieldsPerDay({ ...noPerks(), tea: 2 })).toBe(2);
+    expect(maxLives({ ...noPerks(), shoes: 2 })).toBe(5);
+    expect(streakCap(noPerks())).toBe(4);
+    expect(streakCap({ ...noPerks(), bell: 2 })).toBe(8);
+  });
+
+  it('banking tips pays more points per dollar every day', () => {
+    expect(bankRate(1)).toBe(25);
+    expect(bankRate(10)).toBe(70);
+    for (let d = 1; d < 30; d++) expect(bankRate(d + 1)).toBeGreaterThan(bankRate(d));
+    expect(bankValue(10, 10)).toBe(700);
+    expect(bankValue(9.6, 1)).toBe(225);
+    expect(bankValue(-3, 4)).toBe(0);
   });
 });
 
@@ -377,5 +419,32 @@ describe('saved data hardening', () => {
   it('drops daily tiers that are not real tiers', () => {
     const s = parse(JSON.stringify({ daily: { date: '2026-12-03', score: 10, tiers: ['perfect', '"><img src=x>', 'meh'] } }));
     expect(s.daily?.tiers).toEqual(['perfect', 'meh']);
+  });
+});
+
+describe('double-check', () => {
+  const order: Order = { bread: 'wheat', meats: ['turkey', 'ham'], cheeses: [], toppings: ['pickle'], sauces: [] };
+  const built: BuiltSandwich = { bread: 'white', meats: ['ham', 'turkey'], cheeses: [], toppings: [], sauces: ['mayo'] };
+  const rng = mulberry32(3);
+
+  it('says yes when that row is already right, in any tap order', () => {
+    expect(checkReply(order, built, 'meat', 9, rng)).toMatchObject({ ok: true });
+    expect(checkReply(order, built, 'cheese', 9, rng)).toMatchObject({ ok: true });
+    expect(checkReply(order, built, 'cheese', 9, rng).text.toLowerCase()).toContain('no cheese');
+  });
+
+  it('corrects a wrong row with the right answer', () => {
+    const bread = checkReply(order, built, 'bread', 9, rng);
+    expect(bread.ok).toBe(false);
+    expect(bread.text).toContain('WHEAT bread');
+    const top = checkReply(order, built, 'topping', 9, rng);
+    expect(top).toMatchObject({ ok: false });
+    expect(top.text).toContain('PICKLE');
+    expect(checkReply(order, built, 'sauce', 9, rng).text).toContain('NO SAUCE');
+  });
+
+  it('calls a full topping set "ALL the toppings"', () => {
+    const works: Order = { ...order, toppings: ['lettuce', 'tomato', 'pickle'] };
+    expect(checkReply(works, built, 'topping', 3, rng).text).toContain('ALL THE TOPPINGS');
   });
 });

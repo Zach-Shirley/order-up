@@ -80,7 +80,7 @@ describe('compareOrder', () => {
   });
 
   it('"ALL the toppings" missing one topping is only a shrug', () => {
-    const all = available('topping', 5).map((t) => t.id);
+    const all = available('topping', 8).map((t) => t.id);
     const everything: Order = { ...wanted, toppings: all };
     expect(compareOrder(everything, { ...exact, toppings: all.slice(1) }).tier).toBe('meh');
     expect(compareOrder(everything, { ...exact, toppings: [] }).tier).toBe('outraged');
