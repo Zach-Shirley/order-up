@@ -1841,7 +1841,8 @@ kbd {
 .toasts {
   position: fixed;
   z-index: 40;
-  top: 66px;
+  /* Bottom of the screen: trophies pop during reactions, when the counter below is locked anyway. */
+  bottom: max(18px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
   display: grid;
@@ -1864,7 +1865,7 @@ kbd {
 }
 .toast.out {
   opacity: 0;
-  transform: translateY(-12px);
+  transform: translateY(12px);
 }
 .toast .ico {
   width: 30px;
@@ -2356,7 +2357,7 @@ kbd {
 @keyframes hint-pop { from { opacity: 0; transform: translateY(10px) scale(0.9); } }
 @keyframes row-in { from { opacity: 0; transform: translateX(-10px); } }
 @keyframes stamp-in { from { opacity: 0; transform: scale(2); } }
-@keyframes toast-in { from { opacity: 0; transform: translateY(-20px) scale(0.9); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(20px) scale(0.9); } }
 
 /* Icons are drawn with ink outlines, so on dark cards they sit on a cream tile. */
 .perk > .ico,
