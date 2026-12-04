@@ -65,7 +65,8 @@ export function parse(raw: string | null, oldRaw: string | null = null): Saved {
       }
       const d = p.daily;
       if (d && typeof d.date === 'string' && Array.isArray(d.tiers)) {
-        out.daily = { date: d.date, score: Math.floor(num(d.score, 0)), tiers: d.tiers.map(String) };
+        const known = ['perfect', 'meh', 'upset', 'outraged', 'meltdown'];
+        out.daily = { date: d.date, score: Math.floor(num(d.score, 0)), tiers: d.tiers.map(String).filter((t) => known.includes(t)) };
       }
       out.tutorialDone = Boolean(p.tutorialDone);
     } else if (oldRaw) {

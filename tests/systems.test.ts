@@ -86,7 +86,7 @@ describe('perks', () => {
       paid.push(price);
       s = buy('ticket', s);
     }
-    expect(paid).toEqual([12, 20, 30]);
+    expect(paid).toEqual([12, 18, 28]);
     expect(canBuy('ticket', s)).toMatchObject({ ok: false, reason: 'maxed' });
     expect(peeksPerDay(s.owned)).toBe(3);
   });
@@ -143,6 +143,13 @@ describe('cast', () => {
         if (day < 11) expect(roles.some((r) => r.kind === 'changer')).toBe(false);
         if (day < 13) expect(roles.some((r) => r.kind === 'rusher')).toBe(false);
       }
+    }
+  });
+
+  it('the day a new customer type is announced, one always shows up', () => {
+    for (let seed = 0; seed < 200; seed++) {
+      expect(planCast(mulberry32(seed), dayParams(11), 2).some((r) => r.kind === 'changer')).toBe(true);
+      expect(planCast(mulberry32(seed), dayParams(13), 2).some((r) => r.kind === 'rusher')).toBe(true);
     }
   });
 
@@ -363,5 +370,12 @@ describe('art renders for every combination', () => {
     expect(skyAt(0).lights).toBe(0);
     expect(skyAt(1)).toMatchObject({ lights: 1, moon: true });
     expect(skyAt(1).sunX).toBeGreaterThan(skyAt(0).sunX);
+  });
+});
+
+describe('saved data hardening', () => {
+  it('drops daily tiers that are not real tiers', () => {
+    const s = parse(JSON.stringify({ daily: { date: '2026-12-03', score: 10, tiers: ['perfect', '"><img src=x>', 'meh'] } }));
+    expect(s.daily?.tiers).toEqual(['perfect', 'meh']);
   });
 });

@@ -433,9 +433,9 @@ kbd {
   background: #ff8f7a;
   animation: bubble-pop 0.28s cubic-bezier(0.2, 1.6, 0.4, 1), shake 0.07s linear 0.3s 20;
 }
-.bubble[data-tone='outraged'] p,
-.bubble[data-tone='meltdown'] p {
-  font-size: clamp(20px, 2.8vw, 30px);
+.bubble[data-tone='outraged'] #bubble-text,
+.bubble[data-tone='meltdown'] #bubble-text {
+  font-size: clamp(20px, 2.6vw, 28px);
 }
 .bubble-foot {
   display: flex;
@@ -1841,7 +1841,7 @@ kbd {
 .toasts {
   position: fixed;
   z-index: 40;
-  top: 12px;
+  top: 66px;
   left: 50%;
   transform: translateX(-50%);
   display: grid;
@@ -1976,8 +1976,8 @@ kbd {
   .bubble p {
     font-size: 17px;
   }
-  .bubble[data-tone='outraged'] p,
-  .bubble[data-tone='meltdown'] p {
+  .bubble[data-tone='outraged'] #bubble-text,
+  .bubble[data-tone='meltdown'] #bubble-text {
     font-size: 17px;
   }
   .bubble .sub {
@@ -2382,4 +2382,10 @@ kbd {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* Paused: the order is not there to be studied. */
+.paused .bubble,
+.paused .hint {
+  visibility: hidden;
 }

@@ -78,6 +78,8 @@ export interface Run {
   dailyKey?: string;
   tiers: Tier[];
   tipsEarned: number;
+  /** Yesterday's customers, so today's strangers don't share a name with them. */
+  recentNames: string[];
 }
 
 export interface DayResult {
@@ -93,6 +95,9 @@ export interface DayResult {
 }
 
 export function newRun(mode: 'career' | 'daily', seed: number, startDay = 1, dailyKey?: string): Run {
+  // Every career starts with one Order Ticket, so there is always one peek a day to lean on.
+  const owned = noPerks();
+  if (mode === 'career') owned.ticket = 1;
   return {
     mode,
     day: startDay,
@@ -100,7 +105,7 @@ export function newRun(mode: 'career' | 'daily', seed: number, startDay = 1, dai
     lives: START_LIVES,
     streak: 0,
     wallet: 0,
-    owned: noPerks(),
+    owned,
     regulars: [],
     stars: [],
     reviews: [],
@@ -108,6 +113,7 @@ export function newRun(mode: 'career' | 'daily', seed: number, startDay = 1, dai
     dailyKey,
     tiers: [],
     tipsEarned: 0,
+    recentNames: [],
   };
 }
 
@@ -360,6 +366,9 @@ async function walkOut(fast = false): Promise<void> {
 
 export function clearStage(): void {
   el.bubble.hidden = true;
+  // A run can be abandoned mid-animation, so drop anything a finished step would have removed.
+  el.bubble.classList.remove('urgent');
+  el.customer.classList.remove(...REACTIONS, 'talking', 'walking', 'storming');
   el.customer.style.transition = 'none';
   setPos('offright');
   el.customer.innerHTML = '';
@@ -717,7 +726,9 @@ export async function playDay(run: Run): Promise<DayResult> {
   const customers: Customer[] = [];
   const waiting: Customer[] = [];
   const served: Tier[] = [];
-  const names = new Set(run.regulars.map((r) => r.name));
+  const names = new Set([...run.regulars.map((r) => r.name), ...run.recentNames]);
+  // Today's cast points into this snapshot, so losing one regular mid-day can't shift another's slot.
+  const regularsToday = [...run.regulars];
   const lostRegulars: string[] = [];
   const livesAtStart = run.lives;
   const walletAtStart = run.wallet;
@@ -742,8 +753,8 @@ export async function playDay(run: Run): Promise<DayResult> {
       if (event.kind === 'order') {
         const role = roles?.[event.customer] ?? { kind: 'normal' as Kind };
         let c: Customer;
-        if (role.kind === 'regular' && run.regulars[role.regular!]) {
-          const r = run.regulars[role.regular!];
+        if (role.kind === 'regular' && regularsToday[role.regular!]) {
+          const r = regularsToday[role.regular!];
           c = { id: event.customer, name: r.name, voice: r.voice, face: r.face, order: r.order, kind: 'regular', regular: r, usualOnly: r.visits >= 2, reminded: false, peeked: false, points: 0, tip: 0 };
         } else {
           const kind: Kind = role.kind === 'regular' ? 'normal' : role.kind;
@@ -778,7 +789,8 @@ export async function playDay(run: Run): Promise<DayResult> {
         if (c.regular) {
           c.regular.visits += 1;
           if (verdict.tier === 'outraged' || verdict.tier === 'meltdown') {
-            run.regulars.splice(run.regulars.indexOf(c.regular), 1);
+            const at = run.regulars.indexOf(c.regular);
+            if (at >= 0) run.regulars.splice(at, 1);
             lostRegulars.push(c.name);
           }
         }
@@ -805,6 +817,7 @@ export async function playDay(run: Run): Promise<DayResult> {
       }
     }
 
+    run.recentNames = customers.map((c) => c.name);
     const st = saved.stats;
     if (daily) {
       st.dailyShifts += 1;
@@ -813,7 +826,7 @@ export async function playDay(run: Run): Promise<DayResult> {
       st.daysCompleted += 1;
       if (livesLost === 0 && shieldsUsed === 0) st.spotlessDays += 1;
       if (perfects === params.customers) st.flawlessDays += 1;
-      if (!S.aided) st.pureDays += 1;
+      if (!S.aided && run.day >= 5) st.pureDays += 1;
       st.bestDay = Math.max(st.bestDay, run.day + 1);
     }
     renderHud(run);

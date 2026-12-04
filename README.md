@@ -57,9 +57,9 @@ Tips buy helpers for the rest of the run:
 
 | Perk | Price | What it does |
 | --- | --- | --- |
-| Order Tickets (3 levels) | $12, $20, $30 | Peek at a returning customer's order once per day per level. A peeked sandwich earns half points, no speed bonus and half the tip. |
-| "Speak Slowly" Sign (2) | $14, $24 | Orders stay on screen 20% longer per level. |
-| Bigger Tip Jar (2) | $12, $22 | Tips are 25% bigger per level. |
+| Order Tickets (3 levels) | first one free, then $18, $28 | Peek at a returning customer's order once per day per level. Every career starts with one. A peeked sandwich earns half points, no speed bonus and half the tip. |
+| "Speak Slowly" Sign (2) | $12, $22 | Orders stay on screen 20% longer per level. |
+| Bigger Tip Jar (2) | $10, $20 | Tips are 25% bigger per level. |
 | Free Pickle Policy | $18 | A one-slip sandwich no longer breaks your streak. |
 | Calming Tea | $26 | Once per day, an outraged customer costs the tea instead of a life. |
 | Comfy Shoes | $30 | One more life, permanently. |
@@ -122,7 +122,7 @@ Vite and TypeScript with no framework. The only runtime dependency is the self-h
 
 ## Verification
 
-**Automated (Vitest, 88 tests, `npm test`):**
+**Automated (Vitest, 90 tests, `npm test`):**
 - **Orders:** only unlocked ingredients, in the right sections and catalog order; topping counts per day; doubles and "ALL the toppings" never before day 3 and at about the intended rates afterwards (4,000-order sample); seeded runs are deterministic; held orders are never identical; phrasing, colour tokens and reading time.
 - **Difficulty ramp:** day 2 only adds a second order; no day from 2 to 18 introduces more than one kind of new challenge; difficulty never eases.
 - **Daily schedule,** over 50 seeds per day: everyone orders once and returns once, after ordering, never above the hold cap, and the cap is really reached.
@@ -147,7 +147,7 @@ Vite and TypeScript with no framework. The only runtime dependency is the self-h
 ## Known limitations
 
 - Balance is unproven for v2. The prices, tip sizes and special-customer rates are first guesses. After Zach's v1 play test (day 2 felt "hellish"), the ramp was slowed to one new idea per day and reading time went up about 1.4x; the shop's tickets, sign and tea are meant to soften it further.
-- The notepad and Order Tickets make the memory test easier on purpose. The "Pure Memory" trophy is for days without either, but it only notices new strokes, not notes left over from the day before.
+- The notepad and Order Tickets make the memory test easier on purpose. The "Pure Memory" trophy is for a day (5 or later) without either, but it only notices new strokes, not notes left over from the day before.
 - On phones, the open notepad sheet covers the customer's face.
 - Colour is never the only signal (ingredients are labelled), but there is no high-contrast mode.
 - Progress lives in your browser's localStorage. Clearing site data resets it, and it does not sync between the Vercel site and the Arcade copy.

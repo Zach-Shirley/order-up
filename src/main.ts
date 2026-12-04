@@ -2,7 +2,7 @@ import '@fontsource/lilita-one';
 import './style.css';
 import { abortAll, Aborted, isPaused, setPaused } from './clock';
 import { dateKey, seedFor } from './daily';
-import { bindStation, clearSandwich, clearStage, markAided, mountScene, newRun, playDay, pressGotIt, pressServe, renderBins, renderHud, session } from './game';
+import { bindStation, clearSandwich, clearStage, markAided, mountScene, newRun, playDay, pressGotIt, pressServe, renderBins, renderHud, session, type Run } from './game';
 import { Notepad } from './notepad';
 import { livesAfterDay } from './scoring';
 import { maxLives } from './perks';
@@ -63,22 +63,33 @@ async function pause(): Promise<void> {
   if (pausing || !session.inPlay || cardOpen()) return;
   pausing = true;
   setPaused(true);
+  // Hide the speech bubble so pausing can't be used to study an order at leisure.
+  el.app.classList.add('paused');
   const choice = await pauseMenu();
+  el.app.classList.remove('paused');
   setPaused(false);
   pausing = false;
   renderMute();
   if (choice === 'quit') abortAll();
 }
 
-el.pause.addEventListener('click', () => void pause());
-el.mute.addEventListener('click', toggleMute);
+el.pause.addEventListener('click', () => {
+  el.pause.blur();
+  void pause();
+});
+el.mute.addEventListener('click', () => {
+  el.mute.blur();
+  toggleMute();
+});
 // Step away from the tab mid-shift and the counter waits for you.
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && session.inPlay && !isPaused()) void pause();
 });
 
 document.addEventListener('keydown', (e) => {
-  const typing = (e.target as HTMLElement).tagName === 'INPUT';
+  const target = e.target as HTMLElement;
+  // Sliders and checkboxes aren't text entry: keep Esc and Enter working after touching one.
+  const typing = target.tagName === 'TEXTAREA' || (target.tagName === 'INPUT' && !['range', 'checkbox'].includes((target as HTMLInputElement).type));
   if (typing) return;
   if (e.key === 'm' || e.key === 'M') {
     toggleMute();
@@ -88,16 +99,18 @@ document.addEventListener('keydown', (e) => {
   } else if (e.key === 'Enter') {
     const open = el.modal.classList.contains('show') ? el.modal : el.overlay.classList.contains('show') ? el.overlay : null;
     if (open) {
-      const primary = open.querySelector<HTMLButtonElement>('.btn.primary:not(:disabled)');
-      if (primary) {
-        e.preventDefault();
-        primary.click();
-      }
-    } else if (pressGotIt()) {
+      // A button the player tabbed to gets its own Enter.
+      if (target.tagName === 'BUTTON' && open.contains(target)) return;
       e.preventDefault();
-    } else if (session.building) {
+      if (e.repeat) return;
+      // The card's main action is its last big yellow button ("Open for day 3", not a shop price).
+      const primaries = open.querySelectorAll<HTMLButtonElement>('.btn.primary:not(:disabled)');
+      primaries[primaries.length - 1]?.click();
+    } else if (session.inPlay) {
+      // Never let Enter fall through to whichever HUD button or chip has focus.
       e.preventDefault();
-      pressServe();
+      if (e.repeat) return;
+      if (!pressGotIt() && session.building) pressServe();
     }
   } else if ((e.key === 'Backspace' || e.key === 'Delete') && session.building && !cardOpen()) {
     e.preventDefault();
@@ -108,6 +121,17 @@ document.addEventListener('keydown', (e) => {
 // ---------- Runs ----------
 const randomSeed = () => (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0;
 
+/** The career in progress, so quitting from the pause menu can still bank its score. */
+let activeCareer: Run | null = null;
+
+function bankCareer(run: Run): void {
+  const st = saved.stats;
+  st.highScore = Math.max(st.highScore, run.score);
+  st.bestDay = Math.max(st.bestDay, run.day);
+  st.runs += 1;
+  persist();
+}
+
 async function career(): Promise<'again' | 'title'> {
   // Dev-only shortcut for testing later days: ?day=5
   const startDay = import.meta.env.DEV ? Math.max(1, Number(new URLSearchParams(location.search).get('day')) || 1) : 1;
@@ -116,11 +140,13 @@ async function career(): Promise<'again' | 'title'> {
     run.wallet = Number(new URLSearchParams(location.search).get('cash')) || 0;
     (window as unknown as { __run: unknown }).__run = run;
   }
+  activeCareer = run;
   for (;;) {
     renderHud(run);
     await dayIntro(run);
     const result = await playDay(run);
     if (result.outcome === 'over') {
+      activeCareer = null;
       clearStage();
       sound.startMusic('menu', 84);
       return gameOver(run, result);
@@ -146,13 +172,15 @@ async function main(): Promise<void> {
   let mode = await titleScreen();
   for (;;) {
     let next: 'again' | 'title' = 'title';
+    activeCareer = null;
     try {
       sound.unlock();
       renderMute();
       next = mode === 'career' ? await career() : await daily();
     } catch (e) {
       if (!(e instanceof Aborted)) throw e;
-      // Quit from the pause menu: tidy the counter and go back to the title.
+      // Quit from the pause menu: bank the score, tidy the counter and go back to the title.
+      if (activeCareer) bankCareer(activeCareer);
       clearStage();
     }
     if (next === 'title') mode = await titleScreen();

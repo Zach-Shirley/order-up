@@ -11,7 +11,7 @@ export interface Stats {
   daysCompleted: number;
   spotlessDays: number;
   flawlessDays: number;
-  /** Days finished without touching the notepad or an Order Ticket. */
+  /** Days (5 or later) finished without touching the notepad or an Order Ticket. */
   pureDays: number;
   tipsEarned: number;
   doublesPerfect: number;
@@ -64,7 +64,7 @@ export const TROPHIES: readonly Trophy[] = [
   { id: 'streak5', name: 'Warmed Up', desc: 'Five perfect sandwiches in a row.', icon: 'flame', ...count('bestStreak', 5) },
   { id: 'streak12', name: 'Total Recall', desc: 'Twelve perfect sandwiches in a row.', icon: 'brain', ...count('bestStreak', 12) },
   { id: 'flawless', name: 'Flawless Shift', desc: 'Finish a day with every sandwich perfect.', icon: 'star', ...count('flawlessDays', 1) },
-  { id: 'pure', name: 'Pure Memory', desc: 'Finish a day without the notepad or a ticket.', icon: 'eye', ...count('pureDays', 1) },
+  { id: 'pure', name: 'Pure Memory', desc: 'Finish day 5 or later without the notepad or a ticket.', icon: 'eye', ...count('pureDays', 1) },
   { id: 'week', name: 'First Week', desc: 'Reach day 8.', icon: 'calendar', ...count('bestDay', 8) },
   { id: 'veteran', name: 'Lunch-Rush Veteran', desc: 'Reach day 13.', icon: 'medal', ...count('bestDay', 13) },
   { id: 'works', name: 'The Works', desc: 'Nail an “ALL the toppings” order.', icon: 'stack', ...count('worksPerfect', 1) },

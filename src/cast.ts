@@ -1,5 +1,5 @@
 /** Who walks in today: which customers are regulars, critics, mind-changers or in a hurry. Pure functions. */
-import type { DayParams } from './orders';
+import { dayParams, type DayParams } from './orders';
 import type { Rng } from './rng';
 import { shuffle } from './rng';
 
@@ -22,7 +22,8 @@ export const MAX_REGULARS = 4;
  * One role per customer of the day, in arrival order.
  * - Up to two regulars come back (never more than a third of the day).
  * - On critic days exactly one critic turns up, never first in line.
- * - Mind-changers and rushers are rolled per remaining customer, from the day they unlock.
+ * - Mind-changers and rushers are rolled per remaining customer, from the day they unlock,
+ *   and at least one appears on the day each is introduced.
  */
 export function planCast(rng: Rng, params: DayParams, regularCount: number): Role[] {
   const n = params.customers;
@@ -42,6 +43,14 @@ export function planCast(rng: Rng, params: DayParams, regularCount: number): Rol
     const roll = rng();
     if (roll < params.changerChance) roles[s] = { kind: 'changer' };
     else if (roll < params.changerChance + params.rusherChance) roles[s] = { kind: 'rusher' };
+  }
+  // The day a new kind of customer is announced, make sure one actually shows up.
+  const before = params.day > 1 ? dayParams(params.day - 1) : null;
+  const debut: Kind | null =
+    before && params.rusherChance > 0 && before.rusherChance === 0 ? 'rusher' : before && params.changerChance > 0 && before.changerChance === 0 ? 'changer' : null;
+  if (debut && !roles.some((r) => r.kind === debut)) {
+    const free = slots.find((s) => roles[s].kind === 'normal');
+    if (free !== undefined) roles[free] = { kind: debut };
   }
   return roles;
 }

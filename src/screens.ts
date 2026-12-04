@@ -110,11 +110,11 @@ export async function howToPlay(layer: 'overlay' | 'modal'): Promise<void> {
       ${step(1, 'Listen', 'A customer calls out an order: bread, meat, cheese, toppings, maybe a sauce. Each word is colour-coded to its row on your counter.')}
       ${step(2, 'Hold it', 'The order vanishes and they step away. Later, several customers are waiting at once, and you serve whoever comes back.')}
       ${step(3, 'Build it', 'When they return, tap the ingredients from memory and press Serve. Tap again to take something off.')}
-      ${step(4, 'Brace', 'Small slips cost points. Get the meat or bread wrong and they lose it, and you lose a life.')}
+      ${step(4, 'Brace', 'Small slips cost points. Get the meat wrong, or several things at once, and they lose it. That costs a life.')}
     </ol>
     <div class="legend">
       <div>${icon('heart')}<span><b>Regulars</b> come back with the same order and tip double. Eventually they just say “the usual”.</span></div>
-      <div>${icon('quill')}<span><b>Food critics</b> are worth double points and triple tips. Don2019t blow it.</span></div>
+      <div>${icon('quill')}<span><b>Food critics</b> are worth double points and triple tips. Don\u2019t blow it.</span></div>
       <div>${icon('coin')}<span><b>Tips</b> buy helpers in the shop after each day, like Order Tickets that let you peek.</span></div>
       <div>${icon('flame')}<span><b>Streaks</b> multiply your points, up to x2. Serve fast for a speed bonus.</span></div>
     </div>
@@ -388,7 +388,7 @@ export type OverChoice = 'again' | 'title';
 export async function gameOver(run: Run, r: DayResult): Promise<OverChoice> {
   const st = saved.stats;
   const best = run.score > st.highScore;
-  if (best) st.highScore = run.score;
+  st.highScore = Math.max(st.highScore, run.score);
   st.bestDay = Math.max(st.bestDay, run.day);
   st.runs += 1;
   persist();

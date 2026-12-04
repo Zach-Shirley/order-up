@@ -20,20 +20,20 @@ export const PERKS: readonly Perk[] = [
   {
     id: 'ticket',
     name: 'Order Tickets',
-    blurb: 'Peek at a returning customer’s order once per day, per level. A peeked sandwich earns half.',
-    prices: [12, 20, 30],
+    blurb: 'Peek at a returning customer’s order once per day, per level. You start with one. A peeked sandwich earns half.',
+    prices: [12, 18, 28],
   },
   {
     id: 'sign',
     name: '“Speak Slowly” Sign',
     blurb: 'Orders stay on screen 20% longer per level.',
-    prices: [14, 24],
+    prices: [12, 22],
   },
   {
     id: 'jar',
     name: 'Bigger Tip Jar',
     blurb: 'Tips are 25% bigger per level.',
-    prices: [12, 22],
+    prices: [10, 20],
   },
   {
     id: 'pickles',
