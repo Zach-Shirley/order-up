@@ -533,8 +533,11 @@ async function takeOrder(run: Run, c: Customer, params: DayParams, waiting: Cust
   } else if (c.change) {
     await showOrder(c, decoyOrder(c.order, c.change), params, Math.max(2.4, seconds * 0.6));
     const skip: Skip = { skipped: false };
-    S.orderSkip = skip;
+    // "Got it" stays inert until the correction has been spoken, so a click meant
+    // for the first version can't skip the part that matters.
+    S.orderSkip = null;
     await say(changeLine(c.change), { tag: tagHtml(c), timer: true, gotIt: true, voice: c.voice, tone: 'change' });
+    S.orderSkip = skip;
     await sleep(3200 * readingMultiplier(run.owned), (f) => (el.timerFill.style.transform = `scaleX(${1 - f})`), skip);
     S.orderSkip = null;
   } else {
