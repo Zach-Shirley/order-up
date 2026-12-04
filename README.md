@@ -134,21 +134,22 @@ Vite and TypeScript with no framework. The only runtime dependency is the self-h
 - **Reviews, trophies and saved data:** a line for every mistake type with no unfilled templates; trophies awarded once; v1 saves migrate; corrupt saves fall back to defaults.
 - **Art:** 150 random customers render in every expression and role with no broken numbers; hats never sit on tall hair; a sandwich draws one layer per ingredient; the window's sky stays valid from morning to night.
 
-**Checked by hand in a browser** (the Chromium-based in-app browser at 1280×760 and an emulated 375×812 phone, driven partly by the dev driver through the real page):
-- Title, how to play, trophies, settings (volume and calmer reactions persist), pause, quit to title.
-- Career days 1 to 4 end to end: tutorial hints, the chalkboard intro, scoring against the formulas, tips into the jar, the receipt, reviews, a new regular and a lost one, the shop (buying a ticket, tea, shoes; refusing a cookie at full lives), game over and the saved best.
-- Peeking with an Order Ticket (half points, half tip), Calming Tea absorbing a meltdown, a regular's "the usual" bonus, a mind-changer, a food critic and an in-a-hurry customer whose patience ran out.
-- A full Daily Shift, its result card and the saved result on the title screen.
-- Phone layout with the full menu: everything fits in 812 px with no scrolling.
-- The production build contains none of the dev-only hooks.
+**Played in a real browser** (headless Chromium through Playwright at 1280×800 and a 375×812 phone, plus the in-app browser; the dev driver presses the real buttons):
+- Career days 1–2, 9 and 11–13 end to end with a mix of perfect, one-slip and meltdown sandwiches, with zero console errors: tutorial hints, the chalkboard intro, scoring against the formulas, tips into the jar, the receipt, reviews, a new regular and a lost one, the shop, game over and the saved best.
+- Peeking with an Order Ticket (half points, half tip), Calming Tea absorbing a meltdown, a regular's "the usual" bonus, a mind-changer, a food critic (600 points and $12 for a perfect one at full streak), "ALL the toppings", and an in-a-hurry customer whose patience ran out.
+- A full Daily Shift, its result card and the saved result on the title screen. Title, how to play, trophies, settings (volume and calmer reactions persist), pause, quit to title.
+- Keyboard: Enter starts, continues and serves but never buys a shop item or overrides a focused button; pausing hides the order; quitting from pause still banks the score.
+- Layout at six sizes from 360×640 to 1440×900 on days 1 and 10: nothing overflows sideways, and only the smallest phone with the full menu needs to scroll.
+- **Live:** both deployed copies (Vercel and the Foundry Arcade) played a flawless day 1 on desktop and phone by reading the order text, with no console errors, no failed requests and no third-party requests. The Arcade copy also passes its install and offline check.
+- An independent AI code review of the async game flow found 11 issues (the worst: Enter in the shop bought a perk; quitting from pause lost a new high score). All were fixed and re-checked.
 
-**Never tested:** what the music and sound effects sound like (the audio code runs without errors, but the agent can't hear). Real phones and touch, Safari and Firefox, screen readers, and real players. Days past 14 and the long-run economy rest on reasoning and unit tests, not play.
+**Never tested:** what the music and sound effects sound like (the audio code runs without errors, but the agent can't hear). Real phones and touch, Safari and Firefox, screen readers, and real players. The copy-result button on the Daily Shift was not exercised. Days past 13 and the long-run economy rest on reasoning and unit tests, not play.
 
 ## Known limitations
 
 - Balance is unproven for v2. The prices, tip sizes and special-customer rates are first guesses. After Zach's v1 play test (day 2 felt "hellish"), the ramp was slowed to one new idea per day and reading time went up about 1.4x; the shop's tickets, sign and tea are meant to soften it further.
 - The notepad and Order Tickets make the memory test easier on purpose. The "Pure Memory" trophy is for a day (5 or later) without either, but it only notices new strokes, not notes left over from the day before.
-- On phones, the open notepad sheet covers the customer's face.
+- On phones, the open notepad sheet covers the customer's face, and a very small phone (360×640) has to scroll a little once the full menu is unlocked.
 - Colour is never the only signal (ingredients are labelled), but there is no high-contrast mode.
 - Progress lives in your browser's localStorage. Clearing site data resets it, and it does not sync between the Vercel site and the Arcade copy.
 - The Daily Shift uses your device's local date, so time zones roll over at different moments.
