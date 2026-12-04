@@ -2057,9 +2057,14 @@ kbd {
     text-decoration-thickness: 3px;
     text-underline-offset: 3px;
   }
+  /* On a phone the customer stands where the hint would go, so it sits by the window instead. */
   .hint {
     font-size: 12.5px;
     padding: 6px 10px;
+    left: auto;
+    right: 8px;
+    top: 44%;
+    max-width: 47%;
   }
   .btn.peek span {
     display: none;
