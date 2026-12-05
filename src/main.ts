@@ -135,6 +135,8 @@ document.addEventListener('keydown', (e) => {
     toggleMute();
   } else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
     if (el.modal.classList.contains('show')) el.modal.querySelector<HTMLButtonElement>('[data-action="resume"], [data-action="back"]')?.click();
+    // Settings, trophies and how-to opened from the title screen close with Esc too.
+    else if (el.overlay.classList.contains('show')) el.overlay.querySelector<HTMLButtonElement>('[data-action="back"]')?.click();
     else void pause();
   } else if (e.key === 'Enter') {
     const open = el.modal.classList.contains('show') ? el.modal : el.overlay.classList.contains('show') ? el.overlay : null;
