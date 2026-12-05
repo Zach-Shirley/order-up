@@ -2585,3 +2585,15 @@ kbd {
     gap: 4px;
   }
 }
+/* Bigger touch targets for the notepad controls on touch screens. */
+@media (pointer: coarse) {
+  .pad-buttons .pad-clear {
+    min-height: 34px;
+  }
+  .pad-x {
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+    line-height: 26px;
+  }
+}
