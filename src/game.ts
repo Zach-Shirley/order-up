@@ -248,6 +248,7 @@ function toggleIngredient(id: string): void {
     }
   }
   sound.pop(added ? 1 : 0.7);
+  if (el.hint.textContent === EMPTY_PLATE) hint(null);
   syncChips(added ? id : undefined);
 }
 
@@ -309,8 +310,18 @@ export function clearSandwich(): void {
   syncChips();
 }
 
+const EMPTY_PLATE = 'The plate is empty. Tap what they asked for first.';
+
 export function pressServe(): void {
-  if (S.building && S.serveSkip) S.serveSkip.skipped = true;
+  if (!S.building || !S.serveSkip) return;
+  // A stray second Enter must not hand over an empty plate (and cost a life).
+  const { bread, ...fillings } = S.built;
+  if (!bread && Object.values(fillings).every((list) => list.length === 0)) {
+    sound.nope();
+    hint(EMPTY_PLATE);
+    return;
+  }
+  S.serveSkip.skipped = true;
 }
 
 export function pressGotIt(): boolean {

@@ -46,7 +46,7 @@ function renderPadSections(): void {
   padSections.querySelectorAll<HTMLButtonElement>('.pad-x').forEach((b, i) => {
     const pos = `${(100 * i) / count}%`;
     b.style.top = axis === 'rows' ? `calc(${pos} + 4px)` : '4px';
-    b.style.left = axis === 'cols' ? `calc(${(100 * (i + 1)) / count}% - 30px)` : '';
+    b.style.left = axis === 'cols' ? `calc(${(100 * (i + 1)) / count}% - 36px)` : '';
     b.style.right = axis === 'rows' ? '6px' : '';
     b.classList.toggle('has', used[i]);
     b.tabIndex = used[i] ? 0 : -1;
