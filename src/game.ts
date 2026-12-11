@@ -330,6 +330,10 @@ export function pressGotIt(): boolean {
   return true;
 }
 
+/** What the bubble said before a double-check reply took it over, and which reply is showing. */
+let checkShowing: { turn: number; before: { tag: string; text: string; sub: string; subHidden: boolean; tone: string } } | null = null;
+let checkTurn = 0;
+
 async function doubleCheck(cat: Category): Promise<void> {
   const c = S.current;
   const run = S.run;
@@ -346,7 +350,10 @@ async function doubleCheck(cat: Category): Promise<void> {
     row.dataset.checked = reply.ok ? 'ok' : 'no';
     retrigger(row, 'checked');
   }
-  const before = { tag: el.bubbleTag.innerHTML, text: el.bubbleText.innerHTML, sub: el.bubbleSub.textContent ?? '', subHidden: el.bubbleSub.hidden, tone: el.bubble.dataset.tone ?? '' };
+  const turn = ++checkTurn;
+  // A second check during the first one's reply must still go back to the original line.
+  const before = checkShowing?.before ?? { tag: el.bubbleTag.innerHTML, text: el.bubbleText.innerHTML, sub: el.bubbleSub.textContent ?? '', subHidden: Boolean(el.bubbleSub.hidden), tone: el.bubble.dataset.tone ?? '' };
+  checkShowing = { turn, before };
   if (reply.ok) sound.blip(c.voice);
   else sound.paper();
   showFace(c, reply.ok ? 'perfect' : 'meh');
@@ -360,8 +367,10 @@ async function doubleCheck(cat: Category): Promise<void> {
   try {
     await sleep(reply.ok ? 1800 : 2600);
   } finally {
+    const latest = checkShowing?.turn === turn;
+    if (latest) checkShowing = null;
     // Only restore if the customer is still waiting on this sandwich.
-    if (S.current === c && S.building) {
+    if (latest && S.current === c && S.building) {
       showFace(c, 'neutral');
       el.bubbleTag.innerHTML = before.tag;
       el.bubbleText.innerHTML = before.text;
@@ -608,6 +617,7 @@ async function serveOrder(run: Run, c: Customer, waiting: Customer[], justLeft: 
   renderTickets(waiting, c.id);
   await walkIn(c);
   S.current = c;
+  checkShowing = null;
   S.built = emptySandwich();
   syncChips();
   const rusher = c.kind === 'rusher';
@@ -624,6 +634,7 @@ async function serveOrder(run: Run, c: Customer, waiting: Customer[], justLeft: 
   const started = gameTime();
   const skip: Skip = { skipped: false };
   S.serveSkip = skip;
+  let timedOut = false;
   if (rusher) {
     let lastTick = 0;
     await sleep(patienceSeconds(c.order) * 1000, (f) => {
@@ -636,6 +647,7 @@ async function serveOrder(run: Run, c: Customer, waiting: Customer[], justLeft: 
       }
     }, skip);
     el.bubble.classList.remove('urgent');
+    timedOut = !skip.skipped;
   } else {
     await until(skip);
   }
@@ -696,7 +708,7 @@ async function serveOrder(run: Run, c: Customer, waiting: Customer[], justLeft: 
   if (c.kind === 'regular') st.regularsServed += 1;
   if (c.kind === 'critic' && angry) st.criticsFailed += 1;
 
-  await react(c, verdict);
+  await react(c, verdict, timedOut);
   if (result.points) popup(`+${result.points}`, tier === 'perfect' ? 'good' : 'ok');
   if (usual && tier === 'perfect') popup('Remembered the usual!', 'note');
   if (c.tip > 0) {
@@ -739,7 +751,7 @@ async function serveOrder(run: Run, c: Customer, waiting: Customer[], justLeft: 
   return verdict;
 }
 
-async function react(c: Customer, verdict: Verdict): Promise<void> {
+async function react(c: Customer, verdict: Verdict, timedOut = false): Promise<void> {
   const tier = verdict.tier;
   // A beat of silence while they look at it.
   hush();
@@ -753,7 +765,7 @@ async function react(c: Customer, verdict: Verdict): Promise<void> {
   else if (tier === 'meh') sound.meh();
   else sound.fail(tier === 'upset' ? 1 : tier === 'outraged' ? 2 : 3);
   const wanted = tier === 'perfect' ? '' : `Wanted: ${orderWords(c.order).join(', ')}`;
-  await say(reactionLine(verdict, Math.random), { tag: tagHtml(c), sub: wanted, tone: tier, voice: c.voice, shout: tier === 'outraged' || tier === 'meltdown' });
+  await say(reactionLine(verdict, Math.random), { tag: tagHtml(c), sub: timedOut ? `Out of time! ${wanted}`.trim() : wanted, tone: tier, voice: c.voice, shout: tier === 'outraged' || tier === 'meltdown' });
 }
 
 // ---------- A whole day ----------
