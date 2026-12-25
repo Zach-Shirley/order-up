@@ -2,6 +2,7 @@ import '@fontsource/lilita-one';
 import './style.css';
 import { abortAll, Aborted, isPaused, setPaused } from './clock';
 import { dateKey, seedFor } from './daily';
+import { pauseOnBlur } from './refocus';
 import { bindStation, clearSandwich, clearStage, markAided, mountScene, newRun, playDay, pressGotIt, pressServe, renderBins, renderHud, session, type Run } from './game';
 import { Notepad } from './notepad';
 import { livesAfterDay } from './scoring';
@@ -120,6 +121,13 @@ el.mute.addEventListener('click', () => {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && session.inPlay && !isPaused()) void pause();
 });
+// Clicking into another window pauses too, and the click that comes back can't press anything.
+pauseOnBlur(
+  () => session.inPlay,
+  () => {
+    if (!isPaused()) void pause();
+  },
+);
 
 document.addEventListener('keydown', (e) => {
   const target = e.target as HTMLElement;
