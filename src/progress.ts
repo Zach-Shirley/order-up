@@ -44,6 +44,11 @@ export function emptyStats(): Stats {
   };
 }
 
+/** Raise the saved best score. Called as a career goes, so closing the tab can't lose it. */
+export function keepBest(s: Stats, score: number): void {
+  s.highScore = Math.max(s.highScore, score);
+}
+
 export interface Trophy {
   id: string;
   name: string;

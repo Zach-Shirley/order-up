@@ -20,7 +20,7 @@ import {
 } from '../src/orders';
 import { bankRate, bankValue, buy, canBuy, checksPerDay, maxLives, nextBlurb, nextPrice, noPerks, PERKS, readingMultiplier, shieldsPerDay, streakCap } from '../src/perks';
 import { checkReply } from '../src/check';
-import { emptyStats, newlyEarned, TROPHIES } from '../src/progress';
+import { emptyStats, keepBest, newlyEarned, TROPHIES } from '../src/progress';
 import { averageStars, issueLine, NAMES, starsFor, writeReview } from '../src/reviews';
 import { mulberry32 } from '../src/rng';
 import { sandwichSvg } from '../src/sandwich';
@@ -338,6 +338,14 @@ describe('trophies', () => {
 });
 
 describe('saved data', () => {
+  it('keeps the best score as a career goes, and never lowers it', () => {
+    const s = defaults();
+    keepBest(s.stats, 900);
+    expect(parse(JSON.stringify(s)).stats.highScore).toBe(900);
+    keepBest(s.stats, 400);
+    expect(s.stats.highScore).toBe(900);
+  });
+
   it('starts from defaults when nothing is stored', () => {
     expect(parse(null)).toEqual(defaults());
   });

@@ -5,6 +5,7 @@ import { dateKey, seedFor } from './daily';
 import { pauseOnBlur } from './refocus';
 import { bindStation, clearSandwich, clearStage, markAided, mountScene, newRun, playDay, pressGotIt, pressServe, renderBins, renderHud, session, type Run } from './game';
 import { Notepad } from './notepad';
+import { keepBest } from './progress';
 import { livesAfterDay } from './scoring';
 import { maxLives } from './perks';
 import { dailyResult, dayIntro, daySummary, gameOver, pauseMenu, shop, titleScreen } from './screens';
@@ -176,7 +177,7 @@ let activeCareer: Run | null = null;
 
 function bankCareer(run: Run): void {
   const st = saved.stats;
-  st.highScore = Math.max(st.highScore, run.score);
+  keepBest(st, run.score);
   st.bestDay = Math.max(st.bestDay, run.day);
   st.runs += 1;
   persist();
@@ -191,6 +192,7 @@ async function career(): Promise<'again' | 'title'> {
     (window as unknown as { __run: unknown }).__run = run;
   }
   activeCareer = run;
+  const bestBefore = saved.stats.highScore;
   for (;;) {
     renderHud(run);
     await dayIntro(run);
@@ -199,8 +201,10 @@ async function career(): Promise<'again' | 'title'> {
       activeCareer = null;
       clearStage();
       sound.startMusic('menu', 84);
-      return gameOver(run, result);
+      return gameOver(run, result, bestBefore);
     }
+    keepBest(saved.stats, run.score);
+    persist();
     sound.startMusic('menu', 84);
     await daySummary(run, result);
     run.lives = livesAfterDay(run.lives, maxLives(run.owned));

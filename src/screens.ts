@@ -8,7 +8,7 @@ import type { Customer, DayResult, Run } from './game';
 import { icon } from './icons';
 import { dayParams } from './orders';
 import { bankRate, bankValue, buy, canBuy, maxLives, nextBlurb, nextPrice, PERKS, type PerkId } from './perks';
-import { TROPHIES } from './progress';
+import { keepBest, TROPHIES } from './progress';
 import { averageStars } from './reviews';
 import { mulberry32 } from './rng';
 import { sandwichSvg } from './sandwich';
@@ -379,6 +379,7 @@ export async function shop(run: Run): Promise<void> {
         run.wallet -= dollars;
         run.score += points;
         saved.stats.banked += dollars;
+        keepBest(saved.stats, run.score);
         persist();
         sound.register();
         banked = true;
@@ -409,10 +410,11 @@ export async function shop(run: Run): Promise<void> {
 // ---------- Results ----------
 export type OverChoice = 'again' | 'title';
 
-export async function gameOver(run: Run, r: DayResult): Promise<OverChoice> {
+/** `bestBefore` is the best score when this career began: its own finished days are already saved. */
+export async function gameOver(run: Run, r: DayResult, bestBefore: number): Promise<OverChoice> {
   const st = saved.stats;
-  const best = run.score > st.highScore;
-  st.highScore = Math.max(st.highScore, run.score);
+  const best = run.score > bestBefore;
+  keepBest(st, run.score);
   st.bestDay = Math.max(st.bestDay, run.day);
   st.runs += 1;
   persist();
