@@ -103,6 +103,7 @@ export function wipe(): void {
   try {
     localStorage.removeItem(KEY);
     localStorage.removeItem(OLD_KEY);
+    localStorage.removeItem('order-up:career');
   } catch {
     // nothing to do
   }

@@ -33,6 +33,7 @@ export const el = {
   tickets: $('tickets'),
   tipjar: $('tipjar'),
   bell: $('bell'),
+  kitCounter: $('kit-counter'),
   plate: $('plate'),
   fx: $('fx'),
   popups: $('popups'),

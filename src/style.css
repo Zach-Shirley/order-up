@@ -2796,3 +2796,46 @@ kbd {
     height: 17px;
   }
 }
+
+/* Title: carry on a saved career */
+.btn.carry { display: grid; gap: 2px; justify-items: center; }
+.btn.carry small { font-family: system-ui, sans-serif; font-size: 13px; font-weight: 700; opacity: 0.85; }
+.btn.carry .hearts { font-style: normal; color: #b3261e; letter-spacing: 1px; }
+
+/* What you've bought is on show: pickles and tea on the counter; the sign, clipboard and shoes under the window. */
+.tipjar { width: calc(clamp(30px, 8.5%, 54px) * var(--jar, 1)); }
+.bell { width: calc(clamp(26px, 7%, 46px) * var(--bell, 1)); }
+.bell.shiny svg { filter: drop-shadow(0 0 5px #ffe27a); }
+.kit-counter { position: absolute; z-index: 3; left: 21%; bottom: 20.5%; width: 22%; display: flex; align-items: flex-end; gap: 6%; }
+.kit-counter svg { display: block; overflow: visible; }
+.kit-pickles { width: 32%; max-width: 44px; }
+.kit-tea { width: 27%; max-width: 38px; }
+.kit-tea .steam { animation: steam 2.2s ease-in-out infinite alternate; }
+.kit-wall { position: absolute; right: 3%; top: 64%; width: 34%; max-width: 250px; display: flex; justify-content: center; align-items: flex-start; gap: 5%; }
+.kit-wall svg { display: block; min-width: 0; overflow: visible; }
+.kit-sign { flex: 92 1 0; max-width: 46%; }
+.kit-check { flex: 42 1 0; max-width: 21%; }
+.kit-shoes { flex: 56 1 0; max-width: 25%; }
+.kit-wall .fresh, .kit-counter .fresh { animation: kit-in 0.6s cubic-bezier(0.3, 1.6, 0.5, 1) 0.25s backwards; transform-origin: 50% 100%; }
+@keyframes kit-in { from { transform: scale(0); } }
+@keyframes steam { from { transform: translateY(1px); opacity: 0.45; } to { transform: translateY(-2px); opacity: 0.9; } }
+@media (prefers-reduced-motion: reduce) { .kit-tea .steam, .kit-wall .fresh, .kit-counter .fresh { animation: none; } }
+
+/* a phone on its side: picture and name on the left, buttons on the right, so the main button is never cut off */
+@media (orientation: landscape) and (min-width: 560px) and (max-height: 480px) {
+  .card.title {
+    display: grid;
+    grid-template-columns: 42% minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    column-gap: 22px;
+    width: min(760px, calc(100vw - 24px));
+    max-width: none;
+    align-items: center;
+  }
+  .card.title > * { grid-column: 1; }
+  .card.title > .title-art { grid-row: 1; align-self: end; margin: 0 0 6px; }
+  .card.title > .logo { font-size: 38px; margin: 0; }
+  .card.title > .tagline { font-size: 14px; margin: 0; }
+  .card.title > .menu { grid-column: 2; grid-row: 1 / -1; margin: 0; gap: 8px; }
+  .card.title > .version { display: none; }
+}

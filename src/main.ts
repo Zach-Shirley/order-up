@@ -1,3 +1,4 @@
+import { carryOn, clearCareer, loadCareer, snapshot, storeCareer, type DayProgress } from './career';
 import '@fontsource/lilita-one';
 import './style.css';
 import { abortAll, Aborted, isPaused, setPaused } from './clock';
@@ -102,7 +103,7 @@ async function pause(): Promise<void> {
   setPaused(true);
   // Hide the speech bubble so pausing can't be used to study an order at leisure.
   el.app.classList.add('paused');
-  const choice = await pauseMenu();
+  const choice = await pauseMenu(session.run?.mode === 'career');
   el.app.classList.remove('paused');
   setPaused(false);
   pausing = false;
@@ -172,42 +173,57 @@ document.addEventListener('keydown', (e) => {
 // ---------- Runs ----------
 const randomSeed = () => (Date.now() ^ (Math.random() * 0x7fffffff)) >>> 0;
 
-/** The career in progress, so quitting from the pause menu can still bank its score. */
-let activeCareer: Run | null = null;
-
-function bankCareer(run: Run): void {
-  const st = saved.stats;
-  keepBest(st, run.score);
-  st.bestDay = Math.max(st.bestDay, run.day);
-  st.runs += 1;
+/** Save the career as it stands: the best score straight away, and the whole run so it can be carried on. */
+function noteCareer(run: Run, phase: 'day' | 'shop', progress: DayProgress | null, bestBefore: number): void {
+  keepBest(saved.stats, run.score);
+  saved.stats.bestDay = Math.max(saved.stats.bestDay, run.day);
   persist();
+  if (run.lives > 0) storeCareer(snapshot(run, phase, progress, bestBefore));
+  else clearCareer(); // out of lives: over, whether or not the player stays for the result
 }
 
-async function career(): Promise<'again' | 'title'> {
+async function career(resume: boolean): Promise<'again' | 'title'> {
+  const old = loadCareer();
+  if (old && !resume) {
+    // Starting over ends the old career. Its score is on record already.
+    saved.stats.runs += 1;
+    persist();
+    clearCareer();
+  }
+  const back = resume && old ? carryOn(old, randomSeed()) : null;
   // Dev-only shortcut for testing later days: ?day=5
   const startDay = import.meta.env.DEV ? Math.max(1, Number(new URLSearchParams(location.search).get('day')) || 1) : 1;
-  const run = newRun('career', randomSeed(), startDay);
-  if (import.meta.env.DEV) {
+  const run = back?.run ?? newRun('career', randomSeed(), startDay);
+  if (import.meta.env.DEV && !back) {
     run.wallet = Number(new URLSearchParams(location.search).get('cash')) || 0;
     (window as unknown as { __run: unknown }).__run = run;
   }
-  activeCareer = run;
-  const bestBefore = saved.stats.highScore;
+  const bestBefore = back ? old!.bestBefore : saved.stats.highScore;
+  let progress = back?.progress ?? null;
+  let toShop = back !== null && old!.phase === 'shop';
   for (;;) {
     renderHud(run);
-    await dayIntro(run);
-    const result = await playDay(run);
+    if (toShop) {
+      toShop = false;
+      await shop(run);
+      run.day += 1;
+      continue;
+    }
+    if (!progress) noteCareer(run, 'day', null, bestBefore);
+    await dayIntro(run, progress);
+    const result = await playDay(run, progress, (p) => noteCareer(run, 'day', p, bestBefore));
+    progress = null;
     if (result.outcome === 'over') {
-      activeCareer = null;
+      clearCareer();
       clearStage();
       sound.startMusic('menu', 84);
       return gameOver(run, result, bestBefore);
     }
-    keepBest(saved.stats, run.score);
-    persist();
+    const rested = livesAfterDay(run.lives, maxLives(run.owned));
+    noteCareer({ ...run, lives: rested }, 'shop', null, bestBefore);
     sound.startMusic('menu', 84);
     await daySummary(run, result);
-    run.lives = livesAfterDay(run.lives, maxLives(run.owned));
+    run.lives = rested;
     await shop(run);
     run.day += 1;
   }
@@ -226,18 +242,17 @@ async function main(): Promise<void> {
   let mode = await titleScreen();
   for (;;) {
     let next: 'again' | 'title' = 'title';
-    activeCareer = null;
     try {
       sound.unlock();
       renderMute();
-      next = mode === 'career' ? await career() : await daily();
+      next = mode === 'daily' ? await daily() : await career(mode === 'resume');
     } catch (e) {
       if (!(e instanceof Aborted)) throw e;
-      // Quit from the pause menu: bank the score, tidy the counter and go back to the title.
-      if (activeCareer) bankCareer(activeCareer);
+      // Quit from the pause menu: the career is already saved, so just tidy the counter and go back to the title.
       clearStage();
     }
     if (next === 'title') mode = await titleScreen();
+    else if (mode === 'resume') mode = 'career';
   }
 }
 

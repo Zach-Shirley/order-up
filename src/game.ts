@@ -30,8 +30,9 @@ import { newlyEarned } from './progress';
 import { NAMES, starsFor, writeReview, type Review } from './reviews';
 import { mulberry32, pick, type Rng } from './rng';
 import { sandwichSvg, swatchSvg } from './sandwich';
-import { bellSvg, skyAt, tipJarSvg, wallHtml } from './scene';
+import { bellSvg, counterKitSvg, skyAt, tipJarSvg, wallHtml, wallKitSvg } from './scene';
 import { dayBonus, scoreServe, START_LIVES } from './scoring';
+import { bonusFor, type DayProgress } from './career';
 import { confetti, el, esc, flyCoins, hint, money, persist, popup, quake, retrigger, saved, sound, toast } from './ui';
 
 // ---------- Types ----------
@@ -168,6 +169,24 @@ export function setSky(t: number): void {
 function setJar(run: Run): void {
   // The jar looks full at about $40.
   el.tipjar.style.setProperty('--fill', String(Math.min(1, run.wallet / 40)));
+}
+
+let kitShown = '';
+/** Put what you've bought on show. Anything new since last time pops in. */
+export function setKit(run: Run, tea = shieldsPerDay(run.owned)): void {
+  const wall = document.getElementById('kit-wall');
+  const daily = run.mode === 'daily';
+  const state = JSON.stringify([daily, run.owned, tea]);
+  if (!wall || state === kitShown) return;
+  kitShown = state;
+  const o = daily ? noPerks() : run.owned;
+  const had = new Set([...el.stage.querySelectorAll('.kit-wall svg, .kit-counter svg')].map((x) => x.getAttribute('class')));
+  wall.innerHTML = wallKitSvg(o);
+  el.kitCounter.innerHTML = counterKitSvg(o, daily ? 0 : tea);
+  for (const x of el.stage.querySelectorAll('.kit-wall svg, .kit-counter svg')) if (!had.has(x.getAttribute('class'))) x.classList.add('fresh');
+  el.stage.style.setProperty('--jar', String(1 + 0.13 * o.jar));
+  el.stage.style.setProperty('--bell', String(1 + 0.22 * o.bell));
+  el.bell.classList.toggle('shiny', o.bell > 0);
 }
 
 // ---------- HUD ----------
@@ -612,7 +631,8 @@ async function takeOrder(run: Run, c: Customer, params: DayParams, waiting: Cust
 }
 
 // ---------- Serving ----------
-async function serveOrder(run: Run, c: Customer, waiting: Customer[], justLeft: boolean, served: Tier[]): Promise<Verdict> {
+/** `settled` runs the moment the result is known, before the reaction plays, so closing the tab can't undo it. */
+async function serveOrder(run: Run, c: Customer, waiting: Customer[], justLeft: boolean, served: Tier[], settled: (v: Verdict) => void): Promise<Verdict> {
   if (justLeft) await sleep(1300); // give them a moment away from the counter
   renderTickets(waiting, c.id);
   await walkIn(c);
@@ -678,7 +698,10 @@ async function serveOrder(run: Run, c: Customer, waiting: Customer[], justLeft: 
   if (career) {
     run.wallet += c.tip;
     run.tipsEarned += c.tip;
-    if (result.shieldUsed) S.shieldLeft -= 1;
+    if (result.shieldUsed) {
+      S.shieldLeft -= 1;
+      setKit(run, S.shieldLeft);
+    }
     if (result.lifeLost) run.lives -= 1;
   }
   run.stars.push(starsFor(tier));
@@ -707,6 +730,7 @@ async function serveOrder(run: Run, c: Customer, waiting: Customer[], justLeft: 
   }
   if (c.kind === 'regular') st.regularsServed += 1;
   if (c.kind === 'critic' && angry) st.criticsFailed += 1;
+  settled(verdict);
 
   await react(c, verdict, timedOut);
   if (result.points) popup(`+${result.points}`, tier === 'perfect' ? 'good' : 'ok');
@@ -780,42 +804,56 @@ function freshName(rng: Rng, taken: Set<string>): string {
   return pick(rng, NAMES);
 }
 
-export async function playDay(run: Run): Promise<DayResult> {
+/** `from` carries on a day that was cut short; `note` is told how the day stands after every order and every serve. */
+export async function playDay(run: Run, from: DayProgress | null = null, note?: (p: DayProgress) => void): Promise<DayResult> {
   S.run = run;
   const daily = run.mode === 'daily';
   const params = daily ? dailyParams() : dayParams(run.day);
   const rng = run.rng;
-  const schedule = buildSchedule(rng, params);
-  const roles = daily ? null : planCast(rng, params, run.regulars.length);
-  const customers: Customer[] = [];
+  // Carrying on: only the customers still to come are planned, numbered after the ones already seen.
+  const seen = from ? from.served.length + from.missed : 0;
+  const rest = { ...params, customers: Math.max(0, params.customers - seen) };
+  const schedule = buildSchedule(rng, rest);
+  const roles = daily ? null : planCast(rng, rest, run.regulars.length);
+  // One critic a day, even if the day is played in two halves.
+  if (roles && from?.served.some((c) => c.kind === 'critic')) for (const r of roles) if (r.kind === 'critic') r.kind = 'normal';
+  const customers: Customer[] = from ? [...from.served] : [];
   const waiting: Customer[] = [];
-  const served: Tier[] = [];
-  const names = new Set([...run.regulars.map((r) => r.name), ...run.recentNames]);
+  const served: Tier[] = customers.map((c) => c.verdict!.tier);
+  const names = new Set([...run.regulars.map((r) => r.name), ...run.recentNames, ...customers.map((c) => c.name)]);
   // Today's cast points into this snapshot, so losing one regular mid-day can't shift another's slot.
   const regularsToday = [...run.regulars];
-  const lostRegulars: string[] = [];
-  const livesAtStart = run.lives;
-  const walletAtStart = run.wallet;
-  let shieldsUsed = 0;
-  let perfects = 0;
+  const lostRegulars: string[] = from ? [...from.lostRegulars] : [];
+  const livesAtStart = from?.livesAtStart ?? run.lives;
+  const walletAtStart = from?.walletAtStart ?? run.wallet;
+  let shieldsUsed = from?.shieldsUsed ?? 0;
+  let perfects = from?.perfects ?? 0;
 
-  S.checksLeft = daily ? 0 : checksPerDay(run.owned);
-  S.shieldLeft = daily ? 0 : shieldsPerDay(run.owned);
-  S.aided = false;
+  S.checksLeft = daily ? 0 : (from?.checksLeft ?? checksPerDay(run.owned));
+  S.shieldLeft = daily ? 0 : (from?.shieldLeft ?? shieldsPerDay(run.owned));
+  S.aided = from?.aided ?? false;
+  setKit(run, S.shieldLeft);
+  const report = () =>
+    note?.({
+      served: customers.filter((c) => c?.verdict), missed: from?.missed ?? 0, held: waiting.filter((c) => !c.verdict).length, perfects,
+      livesAtStart, walletAtStart, checksLeft: S.checksLeft, shieldLeft: S.shieldLeft, shieldsUsed, aided: S.aided, lostRegulars,
+    });
   S.inPlay = true;
   clearStage();
   renderBins(params.day);
   setBuilding(false);
   renderHud(run);
   renderPips(params.customers, served);
-  setSky(0.04);
+  setSky(0.04 + 0.96 * (seen / params.customers));
+  report();
   sound.startMusic('shift', 98 + Math.min(run.day, 8) * 2);
 
   try {
     let previous: { kind: string; customer: number } | null = null;
-    for (const event of schedule) {
+    for (const planned of schedule) {
+      const event = { ...planned, customer: planned.customer + seen };
       if (event.kind === 'order') {
-        const role = roles?.[event.customer] ?? { kind: 'normal' as Kind };
+        const role = roles?.[planned.customer] ?? { kind: 'normal' as Kind };
         let c: Customer;
         if (role.kind === 'regular' && regularsToday[role.regular!]) {
           const r = regularsToday[role.regular!];
@@ -841,25 +879,28 @@ export async function playDay(run: Run): Promise<DayResult> {
         }
         customers[event.customer] = c;
         await takeOrder(run, c, params, waiting);
+        report();
       } else {
         const c = customers[event.customer];
         const justLeft = previous?.kind === 'order' && previous.customer === event.customer;
         const shieldBefore = S.shieldLeft;
-        const verdict = await serveOrder(run, c, waiting, justLeft, served);
-        shieldsUsed += shieldBefore - S.shieldLeft;
-        if (verdict.tier === 'perfect') perfects++;
+        await serveOrder(run, c, waiting, justLeft, served, (verdict) => {
+          shieldsUsed += shieldBefore - S.shieldLeft;
+          if (verdict.tier === 'perfect') perfects++;
+          if (c.regular) {
+            c.regular.visits += 1;
+            if (verdict.tier === 'outraged' || verdict.tier === 'meltdown') {
+              const at = run.regulars.indexOf(c.regular);
+              if (at >= 0) run.regulars.splice(at, 1);
+              lostRegulars.push(c.name);
+            }
+          }
+          report();
+        });
         renderPips(params.customers, served);
         setSky(0.04 + 0.96 * (served.length / params.customers));
-        if (c.regular) {
-          c.regular.visits += 1;
-          if (verdict.tier === 'outraged' || verdict.tier === 'meltdown') {
-            const at = run.regulars.indexOf(c.regular);
-            if (at >= 0) run.regulars.splice(at, 1);
-            lostRegulars.push(c.name);
-          }
-        }
         if (!daily && run.lives <= 0) {
-          return { outcome: 'over', params, customers, perfects, livesLost: livesAtStart - run.lives, tips: run.wallet - walletAtStart, bonus: 0, newRegular: null, lostRegulars };
+          return { outcome: 'over', params, customers: customers.filter(Boolean), perfects, livesLost: livesAtStart - run.lives, tips: run.wallet - walletAtStart, bonus: 0, newRegular: null, lostRegulars };
         }
       }
       previous = event;
@@ -867,7 +908,9 @@ export async function playDay(run: Run): Promise<DayResult> {
     }
 
     const livesLost = livesAtStart - run.lives;
-    const bonus = daily ? 0 : dayBonus(run.day, livesLost);
+    const missed = from?.missed ?? 0;
+    // Customers who left while the game was closed don't count as served, and the day isn't spotless.
+    const bonus = daily ? 0 : bonusFor(run.day, livesLost, missed, params.customers);
     run.score += bonus;
 
     // Someone who loved their sandwich becomes a regular.
@@ -881,14 +924,14 @@ export async function playDay(run: Run): Promise<DayResult> {
       }
     }
 
-    run.recentNames = customers.map((c) => c.name);
+    run.recentNames = customers.filter(Boolean).map((c) => c.name);
     const st = saved.stats;
     if (daily) {
       st.dailyShifts += 1;
       if (perfects === params.customers) st.dailyFlawless += 1;
     } else {
       st.daysCompleted += 1;
-      if (livesLost === 0 && shieldsUsed === 0) st.spotlessDays += 1;
+      if (livesLost === 0 && shieldsUsed === 0 && missed === 0) st.spotlessDays += 1;
       if (perfects === params.customers) st.flawlessDays += 1;
       if (!S.aided && run.day >= 5) st.pureDays += 1;
       st.bestDay = Math.max(st.bestDay, run.day + 1);
@@ -896,7 +939,7 @@ export async function playDay(run: Run): Promise<DayResult> {
     renderHud(run);
     sound.fanfare();
     checkTrophies();
-    return { outcome: 'next', params, customers, perfects, livesLost, tips: run.wallet - walletAtStart, bonus, newRegular, lostRegulars };
+    return { outcome: 'next', params, customers: customers.filter(Boolean), perfects, livesLost, tips: run.wallet - walletAtStart, bonus, newRegular, lostRegulars };
   } finally {
     S.inPlay = false;
     S.serveSkip = null;

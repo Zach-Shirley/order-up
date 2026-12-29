@@ -29,7 +29,7 @@ Keys: `Enter` serves (or skips the order timer), `Backspace` clears the sandwich
 
 ### Modes
 
-- **Start shift:** the career. Endless days, three lives, tips, the shop, regulars. Your best score and furthest day are saved.
+- **Start shift:** the career. Endless days, three lives, tips, the shop, regulars. Your best score and furthest day are saved. The run is saved after every order and every sandwich, so closing the tab costs nothing: **Carry on** on the title screen picks it up at the same day, score, lives and tips. Anyone who was still waiting for a sandwich has left (no points, no life lost, streak back to zero, and a smaller day bonus).
 - **Daily Shift:** eight customers at mid-game difficulty, seeded from the date, so everyone gets the same shift. There are no lives and no perks: it is a pure score attack. You can copy a spoiler-free result to share. A new shift starts at local midnight.
 
 ### Scoring

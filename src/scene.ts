@@ -3,6 +3,8 @@
  * dusk over the shift, a shelf of jars with the radio the music comes from,
  * the tip jar and the service bell. All hand-written SVG.
  */
+import type { Owned } from './perks';
+
 const INK = '#2a1a2e';
 
 export interface Sky {
@@ -137,5 +139,23 @@ export function bellSvg(): string {
 
 /** Everything that hangs on the back wall. */
 export function wallHtml(): string {
-  return `${windowSvg()}${shelfSvg()}<div class="neon">ORDER<em>UP</em></div><div class="bunting" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div><div class="lamp lamp-1"></div><div class="lamp lamp-2"></div>`;
+  return `${windowSvg()}${shelfSvg()}<div class="neon">ORDER<em>UP</em></div><div class="bunting" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div><div class="kit-wall" id="kit-wall" aria-hidden="true"></div><div class="lamp lamp-1"></div><div class="lamp lamp-2"></div>`;
+}
+
+/** What you've bought, standing on the counter. The tea goes when it has been drunk for the day. */
+export function counterKitSvg(owned: Owned, tea: number): string {
+  const spear = (x: number, y: number) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="13" fill="#7aa83a" stroke="${INK}" stroke-width="2"/><path d="M${x - 1} ${y - 6}v3M${x + 1} ${y + 2}v3" stroke="#c7e08d" stroke-width="2" stroke-linecap="round"/>`;
+  const pickles = `<svg class="kit-pickles" viewBox="0 0 50 62" aria-hidden="true"><rect x="5" y="14" width="40" height="45" rx="9" fill="#dff3f0" fill-opacity=".55"/>${spear(15, 41)}${spear(25, 38)}${spear(35, 42)}<rect x="5" y="14" width="40" height="45" rx="9" fill="none" stroke="${INK}" stroke-width="3"/><rect x="3" y="6" width="44" height="10" rx="3" fill="${owned.pickles > 1 ? '#f2b134' : '#6fae4a'}" stroke="${INK}" stroke-width="3"/><rect x="9" y="27" width="32" height="14" rx="3" fill="#fff7e8" stroke="${INK}" stroke-width="2"/><text x="25" y="38" text-anchor="middle" font-size="10" font-weight="800" fill="${INK}" font-family="system-ui,sans-serif">FREE</text></svg>`;
+  const cup = `<svg class="kit-tea" viewBox="0 0 50 50" aria-hidden="true"><path class="steam" d="M17 14c-4-5 4-7 0-12M28 14c-4-5 4-7 0-12" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="3" stroke-linecap="round"/><path d="M6 19H38V32C38 41 32 46 22 46C12 46 6 41 6 32Z" fill="#8fd3ff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M38 24h3c7 0 7 12 0 12h-4" fill="none" stroke="${INK}" stroke-width="3"/><path d="M8 22H36" stroke="#a4582b" stroke-width="4"/></svg>`;
+  return `${owned.pickles ? pickles : ''}${cup.repeat(Math.max(0, tea))}`;
+}
+
+/** What you've bought, hanging under the window: the sign, the double-check clipboard and the shoes. */
+export function wallKitSvg(owned: Owned): string {
+  const rows = Array.from({ length: Math.min(4, owned.check) }, (_, i) => `<path d="M10 ${20 + i * 8}l2.5 2.5 4-5M21 ${20 + i * 8}h11" fill="none" stroke="#3a9a4f" stroke-width="2.5" stroke-linecap="round"/>`).join('');
+  const board = `<svg class="kit-check" viewBox="0 0 42 56" aria-hidden="true"><rect x="3" y="7" width="36" height="46" rx="4" fill="#fff7e8" stroke="${INK}" stroke-width="3"/><rect x="12" y="2" width="18" height="9" rx="2" fill="#8fd3ff" stroke="${INK}" stroke-width="3"/>${rows}</svg>`;
+  const sign = `<svg class="kit-sign" viewBox="0 0 92 56" aria-hidden="true"><path d="M22 14L46 3L70 14" fill="none" stroke="${INK}" stroke-width="2.5"/><rect x="3" y="13" width="86" height="40" rx="7" fill="${['#fff7e8', '#ffe27a', '#ffc2d6'][owned.sign - 1] ?? '#fff7e8'}" stroke="${INK}" stroke-width="3"/><text x="46" y="30" text-anchor="middle" font-size="13" font-weight="800" fill="${INK}" font-family="system-ui,sans-serif">SPEAK</text><text x="46" y="45" text-anchor="middle" font-size="13" font-weight="800" fill="#c2412f" font-family="system-ui,sans-serif">${owned.sign > 1 ? 'S L O W L Y' : 'SLOWLY'}</text></svg>`;
+  const shoe = (x: number) => `<path d="M${x} 46V24C${x + 6} 24 ${x + 8} 22 ${x + 9} 18L${x + 17} 20C${x + 18} 30 ${x + 26} 32 ${x + 31} 35C${x + 34} 37 ${x + 34} 46 ${x + 34} 46Z" fill="${owned.shoes > 1 ? '#e8553d' : '#5867c9'}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M${x - 1} 46H${x + 35}V51H${x - 1}Z" fill="#fff7e8" stroke="${INK}" stroke-width="3"/>`;
+  const shoes = `<svg class="kit-shoes" viewBox="0 0 56 56" aria-hidden="true"><path d="M22 22L28 3L34 22" fill="none" stroke="#fff7e8" stroke-width="2.5"/><g opacity=".85">${shoe(14)}</g>${shoe(5)}</svg>`;
+  return `${owned.sign ? sign : ''}${owned.check ? board : ''}${owned.shoes ? shoes : ''}`;
 }

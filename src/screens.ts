@@ -1,4 +1,5 @@
 /** Every full-screen card: title, how to play, trophies, settings, day intro, receipt, shop, results, pause. */
+import { loadCareer, type DayProgress } from './career';
 import { available } from './catalog';
 import { criticDay } from './cast';
 import type { Tier } from './compare';
@@ -53,7 +54,7 @@ function close(layer: 'overlay' | 'modal' = 'overlay'): void {
 }
 
 // ---------- Title ----------
-export type TitleChoice = 'career' | 'daily';
+export type TitleChoice = 'resume' | 'career' | 'daily';
 
 export async function titleScreen(): Promise<TitleChoice> {
   for (;;) {
@@ -61,6 +62,7 @@ export async function titleScreen(): Promise<TitleChoice> {
     const played = saved.daily?.date === today ? saved.daily : null;
     const have = Object.keys(saved.trophies).length;
     const best = saved.stats.highScore;
+    const going = loadCareer();
     sound.startMusic('menu', 84);
     const action = await showCard(
       `
@@ -71,7 +73,10 @@ export async function titleScreen(): Promise<TitleChoice> {
       <h1 class="logo">Order<span>Up!</span></h1>
       <p class="tagline">They tell you once. They walk away. They come back hungry.</p>
       <div class="menu">
-        <button class="btn primary big" data-action="career" type="button">Start shift</button>
+        ${going
+          ? `<button class="btn primary big carry" data-action="resume" type="button"><span>Carry on · day ${going.run.day}</span><small>${fmt(going.run.score)} points · <i class="hearts">${'♥'.repeat(going.run.lives)}</i>${going.progress?.served.length ? ` · ${going.progress.served.length} of ${dayParams(going.run.day).customers} served` : ''}</small></button>
+        <button class="btn ghost small" data-action="career" type="button">Start a new career</button>`
+          : '<button class="btn primary big" data-action="career" type="button">Start shift</button>'}
         <button class="btn daily" data-action="daily" type="button">
           <span>${icon('clock')} Daily Shift #${shiftNumber(today)}</span>
           <small>${played ? `Today: ${fmt(played.score)} pts ${marksHtml(played.tiers as Tier[])}` : 'Same 8 customers for everyone. Not played yet.'}</small>
@@ -90,7 +95,12 @@ export async function titleScreen(): Promise<TitleChoice> {
       },
     );
     sound.startMusic('menu', 84);
-    if (action === 'career' || action === 'daily') {
+    if (action === 'career' && going && going.run.day > 1) {
+      const sure = await showCard(`<h2>Start a new career?</h2><p class="meta">Your day ${going.run.day} career ends. Its ${fmt(going.run.score)} points stay on your record.</p>
+        <div class="row"><button class="btn ghost" data-action="yes" type="button">Start new</button><button class="btn primary big" data-action="no" type="button">Keep it</button></div>`);
+      if (sure !== 'yes') continue;
+    }
+    if (action === 'resume' || action === 'career' || action === 'daily') {
       close();
       return action;
     }
@@ -211,7 +221,7 @@ export async function settings(layer: 'overlay' | 'modal'): Promise<void> {
 // ---------- Pause ----------
 export type PauseChoice = 'resume' | 'quit';
 
-export async function pauseMenu(): Promise<PauseChoice> {
+export async function pauseMenu(career: boolean): Promise<PauseChoice> {
   for (;;) {
     const action = await showCard(
       `
@@ -222,8 +232,9 @@ export async function pauseMenu(): Promise<PauseChoice> {
         <div class="menu-row">
           <button class="btn ghost small" data-action="how" type="button">${icon('book')} How to play</button>
           <button class="btn ghost small" data-action="settings" type="button">${icon('gear')} Settings</button>
-          <button class="btn ghost small danger" data-action="quit" type="button">Quit shift</button>
+          <button class="btn ghost small danger" data-action="quit" type="button">${career ? 'Save and quit' : 'Quit shift'}</button>
         </div>
+        <p class="meta">${career ? 'Your career is saved as you go. Anyone still waiting for a sandwich will have left when you come back.' : 'A Daily Shift starts again from the first customer.'}</p>
       </div>`,
       { layer: 'modal' },
     );
@@ -255,21 +266,25 @@ export function whatsNew(day: number): string[] {
   return lines;
 }
 
-export async function dayIntro(run: Run): Promise<void> {
+/** `from` is set when a day cut short is being carried on. */
+export async function dayIntro(run: Run, from: DayProgress | null = null): Promise<void> {
   const p = dayParams(run.day);
   const notes: string[] = [];
-  if (criticDay(run.day)) notes.push(`${icon('quill')}<span>A <b>food critic</b> is coming in today. Their sandwich counts double.</span>`);
+  const served = from?.served.length ?? 0, missed = from?.missed ?? 0, left = Math.max(0, p.customers - served - missed);
+  const back = served + missed > 0;
+  if (missed) notes.push(`${icon('clock')}<span>${missed === 1 ? 'One customer' : `${missed} customers`} left while you were away. No life lost.</span>`);
+  if (criticDay(run.day) && !from?.served.some((c) => c.kind === 'critic')) notes.push(`${icon('quill')}<span>A <b>food critic</b> is coming in today. Their sandwich counts double.</span>`);
   if (run.regulars.length) notes.push(`${icon('heart')}<span>Regulars who might drop by: <b>${run.regulars.map((r) => esc(r.name)).join(', ')}</b>.</span>`);
   const owned = PERKS.filter((k) => run.owned[k.id] > 0 && !k.consumable);
   const titles = ['Lunch rush', 'Here they come', 'Busy, busy', 'Full house', 'Doors open', 'Line’s out the door'];
   await showCard(
     `
     <p class="eyebrow">Day ${run.day}</p>
-    <h2>${run.day === 1 ? 'Opening shift' : titles[run.day % titles.length]}</h2>
-    <ul class="news">${whatsNew(run.day).map((l) => `<li>${l}</li>`).join('')}</ul>
+    <h2>${back ? 'Back to it' : run.day === 1 ? 'Opening shift' : titles[run.day % titles.length]}</h2>
+    <ul class="news">${(back ? [] : whatsNew(run.day)).map((l) => `<li>${l}</li>`).join('')}</ul>
     ${notes.length ? `<div class="legend">${notes.map((n) => `<div>${n}</div>`).join('')}</div>` : ''}
     ${owned.length ? `<div class="owned">${owned.map((k) => `<span title="${esc(k.name)}">${icon(k.id)}${run.owned[k.id] > 1 ? `<b>${run.owned[k.id]}</b>` : ''}</span>`).join('')}</div>` : ''}
-    <p class="meta">${p.customers} customers today</p>
+    <p class="meta">${back ? `${served} served · ${left} still to come` : `${p.customers} customers today`}</p>
     <button class="btn primary big" data-action="go" type="button">Open the counter</button>`,
     { cls: 'chalk' },
   );
@@ -309,7 +324,8 @@ function reviewHtml(run: Run, count: number, from: number): string {
 
 export async function daySummary(run: Run, r: DayResult): Promise<void> {
   const n = r.params.customers;
-  const headline = r.perfects === n ? 'Flawless shift!' : r.livesLost === 0 ? 'Nobody stormed out!' : 'Survived it.';
+  const allServed = r.customers.length === n;
+  const headline = r.perfects === n ? 'Flawless shift!' : r.livesLost === 0 && allServed ? 'Nobody stormed out!' : 'Survived it.';
   const notes: string[] = [];
   if (r.newRegular) notes.push(`${icon('heart')}<span><b>${esc(r.newRegular.name)}</b> loved it. They’re a regular now, and they’ll want the same thing.</span>`);
   for (const name of r.lostRegulars) notes.push(`${icon('anger')}<span><b>${esc(name)}</b> is never coming back.</span>`);
@@ -322,10 +338,10 @@ export async function daySummary(run: Run, r: DayResult): Promise<void> {
     <div class="summary">
       <div><b>${r.perfects}/${n}</b><small>perfect</small></div>
       <div><b>${money(r.tips)}</b><small>tips today</small></div>
-      <div><b>+${fmt(r.bonus)}</b><small>${r.livesLost === 0 ? 'spotless bonus' : 'day bonus'}</small></div>
+      <div><b>+${fmt(r.bonus)}</b><small>${r.livesLost === 0 && allServed ? 'spotless bonus' : 'day bonus'}</small></div>
       <div><b>${fmt(run.score)}</b><small>score</small></div>
     </div>
-    ${reviewHtml(run, 2, run.reviews.length - n)}
+    ${reviewHtml(run, 2, Math.max(0, run.reviews.length - r.customers.length))}
     ${notes.length ? `<div class="legend">${notes.map((x) => `<div>${x}</div>`).join('')}</div>` : ''}
     <button class="btn primary big" data-action="go" type="button">${icon('coin')} Spend your tips</button>`,
     {
