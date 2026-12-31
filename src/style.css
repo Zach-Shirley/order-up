@@ -2095,7 +2095,7 @@ kbd {
     gap: 5px;
   }
   .perk {
-    grid-template-columns: 28px 1fr auto;
+    grid-template-columns: 38px 1fr auto;
     gap: 8px;
   }
   .perk .btn {
